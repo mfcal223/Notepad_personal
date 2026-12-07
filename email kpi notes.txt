@@ -1,0 +1,47 @@
+KPI Feasibility Matrix
+Una vez que conozcas la información disponible, podrás establecer una relación entre los datos y los indicadores.
+
+Por ejemplo:
+KPI	Required data	Feasibility*	Main limitation
+Incoming email volume	Date, department, incoming count	Alta	No equivale a carga real de trabajo
+Outgoing email volume	Date, department, outgoing count	Alta	Incluye comunicaciones que no son respuestas
+Monthly activity growth	Historical email counts	Alta	Influencia de la estacionalidad
+Peak activity periods	Time slot, email count	Alta	No mide el esfuerzo requerido
+Internal/external ratio	Communication type, count	Alta	Depende de la definición de externo
+First response time	Message correlation, timestamps	Condicional	Requiere identificar respuestas válidas
+SLA compliance	Response time, SLA definition	Condicional	Requiere reglas de negocio adicionales
+Unanswered requests	Conversation tracking	Baja	No todo correo requiere respuesta
+Resolution time	Business process status	Baja	No puede inferirse de forma fiable únicamente del tráfico de correo
+Employee productivity	Individual activity and work context	Fuera del alcance propuesto	Privacidad y escasa validez como indicador
+
+Viabilidad teórica, pendiente de confirmación técnica.
+
+Esta matriz permitiría justificar no solamente por qué podemos ofrecer determinados KPI, sino también por qué no recomendamos otros.
+
+Es importante distinguir tres motivos diferentes para descartar un indicador:
+Motivo	Ejemplo
+Technical limitation	Los logs no permiten vincular mensajes y respuestas
+Compliance limitation	El tratamiento no resulta proporcional a la finalidad
+Business validity limitation	El indicador no mide realmente aquello que pretende medir
+
+Un KPI puede ser técnicamente realizable y, sin embargo, no ser un buen KPI.
+
+
+
+Estructura del workbook
+Worksheet	Función
+README	Instrucciones de utilización
+Configuration	Departamento, período y parámetros
+Data_Dictionary	Definición de los campos
+Source_Data	Datos agregados importados
+Data_Quality	Controles de calidad
+KPI_Definitions	Definiciones, fórmulas y limitaciones
+KPI_Calculations	Cálculo de indicadores
+Pivot_Tables	Tablas dinámicas
+Dashboard	Visualización de resultados
+Change_Log	Historial de modificaciones
+
+Evitaría utilizar los nombres de los dos departamentos originales directamente en las fórmulas, consultas o reglas de cálculo.
+
+El departamento debería ser un parámetro o una dimensión del modelo de
+
