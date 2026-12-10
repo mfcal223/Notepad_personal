@@ -1,693 +1,209 @@
-Creo que es una muy buena línea de investigación para esta etapa del proyecto de **Email KPI**, porque estás entrando en una cuestión de arquitectura de la solución, optimización de costes y asignación de recursos tecnológicos.
+I would structure this as a **Licensing Assessment & Cost-Benefit Analysis**, rather than simply a comparison between E5 and E7.
 
-En principio, coincido con la conclusión de Copilot: **parece más razonable dotar al analista de capacidades de inteligencia artificial que asignárselas al sistema encargado de recolectar los datos**. Pero hay que separar la justificación funcional de la justificación económica y técnica. Que sea conveniente que tengas Copilot no significa necesariamente que sea conveniente adquirir E7.
+The objective is to provide management with sufficient information to make three decisions:
 
-Además, creo que tu confusión está justificada: se están mezclando diferentes niveles de licenciamiento de Microsoft que no son sinónimos.
+- **Allocation:** whether additional AI capabilities should be assigned to the analyst or incorporated into the email data collection process.
+- **Licensing:** whether retaining E5 and adding Microsoft 365 Copilot is preferable to upgrading to E7.
+- **Investment:** whether the additional expenditure is justified by the project's requirements and potential benefits across other internal activities.
 
-Voy a separar el análisis en cinco partes:
+I would keep the report neutral, clearly distinguish confirmed information from assumptions, and present a recommendation supported by technical, financial and operational considerations.
 
-- Qué son Microsoft 365 E5 y E7.
-- Qué es Microsoft 365 Copilot y cómo se licencia.
-- Qué es Copilot Studio y cómo se relaciona con Power Automate.
-- Qué capacidades necesita realmente nuestro proyecto Email KPI.
-- Cómo construir una matriz comparativa de costes en euros que puedas presentar a tu responsable.
+# **Microsoft 365 & Copilot**
 
-# **1. Entender el ecosistema de licencias de Microsoft**
+## **Licensing Assessment and Cost-Benefit Analysis**
 
-Microsoft anunció E7 el 9 de marzo de 2026 y lo lanzó comercialmente el 1 de mayo de 2026 bajo el nombre *The Frontier Suite*. Es un producto relativamente reciente.&#x20;
+| Document information |                                           |
+| -------------------- | ----------------------------------------- |
+| Project              | Email KPI                                 |
+| Prepared for         | IT Management                             |
+| Date                 | 10 December 2026                          |
+| Version              | 1.0                                       |
+| Status               | Preliminary assessment — for discussion   |
+| Document purpose     | Licensing evaluation and decision support |
 
-[image](https://www.google.com/s2/favicons?domain=https://blogs.microsoft.com\&sz=32)
+## **1. Executive Summary**
 
-The Official Microsoft Blog+1
+This document evaluates the technical, operational and financial implications of introducing additional Microsoft Copilot capabilities within the Email KPI project.
 
+Two initial alternatives were proposed:
 
+- Allocating additional AI capabilities to the Microsoft Exchange application or its associated data collection process.
+- Upgrading the analyst's existing Microsoft 365 license to Microsoft 365 E7.
 
-**E5 y E7 son planes de Microsoft 365 Enterprise, no versiones de Copilot.** Tu interpretación es correcta.
+Following an assessment of the project requirements and the existing licensing configuration, a third alternative has been identified: **retaining the analyst's Microsoft 365 E5 license and acquiring Microsoft 365 Copilot as an add-on.**
 
-## **Composición de Microsoft 365 E7**
+At the current stage of the project, email metadata collection, data storage and standard KPI calculation do not require artificial intelligence. These activities can be implemented through conventional automation and deterministic data processing.
 
-### **Microsoft 365 E7 — Frontier Suite**
+However, providing advanced Copilot capabilities to the analyst could support solution development, data analysis, reporting, documentation and other internal projects.
 
-**Microsoft 365 E5**
+### **Executive decision overview**
 
-Exchange Online
+Preferred functional allocation
 
-Word / Excel / Outlook
+# **AI-assisted analyst**
 
-Power BI Pro
-
-Power Automate (limitado)
-
-Microsoft Purview
-
-Microsoft Defender
-
-Windows Enterprise
-
-Intune
-
-**Microsoft 365 Copilot**
-
-Asistencia con IA, análisis y creación de agentes.
-
-**Microsoft Agent 365**
-
-Administración, seguridad y gobernanza de agentes.
-
-**Microsoft Entra Suite**
-
-Gestión avanzada de identidades y accesos.
-
-Composición simplificada de E7 según la documentación oficial de Microsoft.
-
-Lo importante de entender esta estructura es que **no necesitás comprar E7 para tener Microsoft 365 Copilot**. Podés tener E3 o E5 y adquirir Copilot como una licencia adicional.
-
-## **1.1. Diferencias funcionales**
-
-| Funcionalidad                                                        | M365 E3  | M365 E5  | M365 E5 + Copilot | M365 E7 |
-| -------------------------------------------------------------------- | -------- | -------- | ----------------- | ------- |
-| Exchange Online                                                      | Sí       | Sí       | Sí                | Sí      |
-| Word, Excel, Outlook                                                 | Sí       | Sí       | Sí                | Sí      |
-| Power Automate básico                                                | Sí       | Sí       | Sí                | Sí      |
-| Power BI Pro                                                         | No       | Sí       | Sí                | Sí      |
-| Copilot Chat básico                                                  | Sí       | Sí       | Sí                | Sí      |
-| Microsoft 365 Copilot completo                                       | No       | No       | Sí                | Sí      |
-| Copilot integrado en Excel y otras aplicaciones con datos de trabajo | No\*     | No\*     | Sí                | Sí      |
-| Creación de agentes con capacidades de Copilot Studio incluidas      | Limitado | Limitado | Sí                | Sí      |
-| Seguridad y compliance avanzados                                     | Parcial  | Sí       | Sí                | Sí      |
-| Microsoft Agent 365                                                  | No       | No       | No                | Sí      |
-| Microsoft Entra Suite completa                                       | No       | No       | No                | Sí      |
-
-\\\* Existen experiencias limitadas de Copilot Chat en determinadas aplicaciones sin la licencia completa.
-
-Microsoft distingue explícitamente entre las capacidades de IA que pueden agregarse a E3/E5 y las que están incorporadas en E7.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
-
-Microsoft Learn+2
-
-
-
-# **2. Copilot, Copilot Studio y Agent 365**
-
-Estos son tres productos diferentes. Tampoco deben confundirse entre sí.
-
-**Microsoft 365 Copilot Chat**
-
-El asistente básico de IA empresarial. Está disponible sin coste adicional con determinadas licencias de Microsoft 365. Tiene limitaciones en el acceso contextual a datos corporativos y algunas funciones avanzadas pueden generar costes.
-
-**Microsoft 365 Copilot**
-
-Es la licencia adicional de IA para el usuario. Permite trabajar con datos corporativos autorizados, analizar información, utilizar Copilot integrado en las aplicaciones y crear determinados agentes.
-
-**Microsoft Copilot Studio**
-
-Es una plataforma de desarrollo low-code para construir agentes de IA personalizados, conectarlos a fuentes de datos y permitirles realizar acciones o ejecutar flujos de trabajo.
-
-**Microsoft Agent 365**
-
-Es la plataforma de administración y gobernanza de agentes. Permite supervisar su actividad, gestionar accesos y controlar riesgos. No es la herramienta principal para construirlos.
-
-**Microsoft Power Automate**
-
-Es la plataforma para automatizar procesos. Puede ejecutar acciones en respuesta a eventos o según una programación, sin necesidad de inteligencia artificial.
-
-## **2.1. ¿Es necesario tener E7 para crear agentes con Copilot Studio?**
-
-**No.** Y este es probablemente uno de los hallazgos más importantes para tu análisis.
-
-Copilot Studio dispone de diferentes modalidades de licenciamiento:
-
-- Capacidades incluidas con Microsoft 365 Copilot, incluso si este se adquiere como complemento de E5.
-- Licenciamiento independiente de Copilot Studio.
-- Pago por consumo mediante Copilot Credits.
-- Paquetes de créditos precomprados.
-
-La licencia independiente permite escenarios adicionales, como publicar agentes en canales externos o permitir su utilización por usuarios sin licencia individual de Copilot.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://www.microsoft.com\&sz=32)
-
-Copilot Studio+1
-
-
-
-Por lo tanto, la afirmación de que *E5 no puede utilizar agentes en Power Automate, pero E7 sí* no es del todo correcta.
-
-Hay que distinguir entre:
-
-- Utilizar Copilot para ayudarte a diseñar un flujo de Power Automate.
-- Construir un agente que pueda ejecutar un flujo.
-- Ejecutar automáticamente un flujo que invoque capacidades de IA.
-- Administrar y supervisar los agentes de toda la organización.
-
-Cada escenario puede tener requisitos de licenciamiento distintos. Incluso con E7, ciertos usos autónomos, conectores Premium o consumos de IA pueden requerir licencias o costes adicionales.
-
-# **3. Comparación de costes en euros**
-
-## **3.1. ¿Por qué aparecen distintos precios en Microsoft?**
-
-Identifiqué varias razones que pueden explicar las discrepancias que encontraste:
-
-| Variable                                | Motivo de la diferencia                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------ |
-| Microsoft 365 vs. Office 365            | Son paquetes diferentes, aunque ambos utilicen la denominación E3 o E5.  |
-| Business vs. Enterprise                 | Están destinados a distintos segmentos empresariales.                    |
-| Con Teams vs. sin Teams                 | Existen licencias específicas para el Espacio Económico Europeo (EEE).   |
-| Licencia completa vs. Add-on            | Una incluye todo el paquete; la otra complementa una licencia existente. |
-| Compromiso mensual vs. anual            | El precio puede variar según la duración del contrato.                   |
-| Per-user vs. Per-process                | Una licencia se asigna a un usuario y la otra a un proceso.              |
-| Consumo vs. suscripción                 | Algunas capacidades de IA se cobran según su utilización.                |
-| Precio público vs. Enterprise Agreement | Las grandes empresas pueden disponer de precios negociados.              |
-| HT vs. TTC                              | Precio sin IVA o con IVA.                                                |
-
-Para nuestro análisis utilizaría como referencia los precios Enterprise del mercado francés, en euros y sin IVA, diferenciando explícitamente las versiones con y sin Teams.
-
-No son necesariamente los precios que paga tu empresa en Luxemburgo.
-
-## **3.2. Coste de Microsoft 365 Enterprise**
-
-Precios públicos consultados el 10 de diciembre de 2026.
-
-| Licencia                       | Con Teams €/mes | Sin Teams (EEE) €/mes |
-| ------------------------------ | --------------- | --------------------- |
-| Microsoft 365 E5               | 58,13 €         | 50,71 €               |
-| Microsoft 365 Copilot (add-on) | 26,00 €         | 26,00 €               |
-| **E5 + Copilot**               | **84,13 €**     | **76,71 €**           |
-| **Microsoft 365 E7**           | **91,92 €**     | **84,51 €**           |
-
-Fuente: [Microsoft 365 Enterprise – Plans and Pricing](https://www.microsoft.com/fr-fr/microsoft-365/enterprise/microsoft-365-plans-and-pricing/?utm_source=chatgpt.com). Precios por usuario, con compromiso anual y sin IVA.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://www.microsoft.com\&sz=32)
-
-microsoft.com+2
-
-
-
-## **3.3. Coste adicional si actualmente tenés E5**
-
-Esta sería una de las comparaciones más relevantes para presentar a tu responsable.
-
-No interesa tanto cuánto cuesta la licencia completa, sino cuánto dinero adicional debe invertir la empresa respecto de lo que ya paga.
-
-Escenario de referencia · Licencias EEE sin Teams
-
-Upgrade E5 + Copilot
-
-# **+26,00 €**
-
-por mes / usuario
-
-Upgrade E5 → E7
-
-# **+33,80 €**
-
-por mes / usuario
-
-#### **Coste anual total de las licencias**
-
-E5
-
-608,52 €
+Additional AI capabilities should support the analyst rather than the data extraction process at this stage.
 
 E5 + Copilot
 
-920,52 €
+# **€312.00**
 
-E7
+Additional annual cost
 
-1.014,12 €
+Upgrade to E7
 
-Diferencia entre E5 + Copilot y E7
+# **€405.48**
 
-# **93,60 € / año**
+Additional annual cost
 
-Y aquí aparece algo interesante: **la diferencia económica entre añadir Copilot a E5 y migrar directamente a E7 no es muy grande**, al menos según los precios públicos.
+Annual cost difference
 
-Son solamente 7,80 € adicionales por mes en el escenario sin Teams.
+# **€93.48 per user**
 
-Eso hace que E7 merezca ser considerado si las capacidades adicionales de seguridad y gobernanza tienen utilidad para otras actividades de tu puesto.
+Based on public French enterprise pricing, including Teams, excluding VAT and subject to corporate agreement validation.
 
-## **3.4. Otras licencias que debemos considerar**
+The preliminary recommendation is to prioritize AI capabilities for the analyst and evaluate whether the additional identity management and agent governance capabilities included in E7 justify the relatively small cost difference compared with E5 plus Copilot.
 
-| Producto                       | Precio de referencia mensual | Unidad de facturación    |
-| ------------------------------ | ---------------------------- | ------------------------ |
-| Copilot Chat                   | 0 € adicionales              | Usuario elegible         |
-| Microsoft 365 Copilot          | 26,00 €                      | Usuario                  |
-| Power Automate Premium         | 13,00 €                      | Usuario                  |
-| Power Automate Process         | 130,00 €                     | Proceso/bot              |
-| Copilot Studio – Capacity Pack | 173,30 €                     | Tenant / 25.000 créditos |
-| Copilot Studio – Pay as you go | Variable                     | Consumo                  |
+No additional AI license is currently recommended for the email data collection process unless a specific AI-dependent business requirement is identified.
 
-Fuentes: [Power Automate Pricing](https://www.microsoft.com/fr-fr/power-platform/products/power-automate/pricing?utm_source=chatgpt.com) y [Copilot Studio Pricing](https://www.microsoft.com/fr-fr/microsoft-365-copilot/pricing/copilot-studio?utm_source=chatgpt.com).&#x20;
+## **2. Purpose and Scope**
 
-[image](https://www.google.com/s2/favicons?domain=https://www.microsoft.com\&sz=32)
+The purpose of this assessment is to:
 
-Microsoft Power Platform+2
+- Identify the capabilities already available under the current Microsoft 365 licensing configuration.
+- Clarify the differences between Microsoft 365 E5, E7, Microsoft 365 Copilot, Copilot Studio and Power Automate.
+- Assess the actual need for artificial intelligence within the Email KPI solution.
+- Compare alternative licensing and implementation scenarios.
+- Estimate incremental licensing costs.
+- Identify potential operational benefits, limitations and risks.
+- Support management in making an informed licensing decision.
 
+The assessment considers both the immediate requirements of the Email KPI project and the potential reuse of AI capabilities across other internal IT and data analysis activities.
 
+## **3. Current Licensing Configuration**
 
-Es importante no sumar automáticamente estos productos. Cada uno resuelve necesidades diferentes.
+The analyst's existing Microsoft 365 license has been confirmed internally by the responsible licensing team.
 
-# **4. Aplicación al proyecto Email KPI**
+### **3.1. Current analyst configuration**
 
-Retomando lo que validaste durante la última reunión, tenemos una arquitectura en la que la extracción de datos se realizará mediante Exchange y Power Automate, registrando la información de cada nuevo correo.
+| Product or capability                   | Current status                            | Validation         |
+| --------------------------------------- | ----------------------------------------- | ------------------ |
+| Microsoft 365 E5                        | Assigned                                  | Confirmed          |
+| Microsoft 365 Apps for enterprise       | Available                                 | Confirmed          |
+| Microsoft Teams                         | Available                                 | Confirmed          |
+| Microsoft Exchange / Outlook            | Available                                 | Confirmed          |
+| Microsoft SharePoint                    | Available                                 | Confirmed          |
+| Microsoft 365 Copilot Basic             | Available                                 | Confirmed          |
+| Microsoft 365 Copilot paid add-on       | Not assigned                              | Confirmed          |
+| Additional individual licenses          | None                                      | Confirmed          |
+| Full embedded Copilot in Word and Excel | Not available                             | Observed           |
+| Copilot usage limitations               | Daily limitations observed                | Observed           |
+| Power Automate                          | Available                                 | Confirmed          |
+| Power BI Pro                            | Included in E5 but apparently not enabled | Pending validation |
+| Copilot Studio tenant capacity          | Unknown                                   | Pending validation |
+| Corporate licensing prices              | Unknown                                   | Pending validation |
 
-Desde el punto de vista funcional, separaría el proyecto en cuatro capas.
+### **3.2. Existing investment**
 
-**1. Data source — Microsoft Exchange**
+As Microsoft 365 E5 is already assigned to the analyst, this assessment focuses primarily on the **incremental cost of acquiring additional capabilities**, rather than the total cost of the Microsoft 365 subscription.
 
-Identificación del correo, remitente, destinatario, fecha y hora.
+Microsoft 365 E5 already provides a substantial set of productivity, automation, security, compliance and business intelligence capabilities.
 
-No requiere IA.
+The objective is therefore to identify which additional capabilities would deliver measurable value without unnecessarily duplicating existing functionality.
 
-**2. Data extraction — Power Automate**
+## **4. Microsoft Licensing and Product Overview**
 
-Captura, transformación, validación y almacenamiento de datos.
+Microsoft 365 E5 and E7 are enterprise subscription packages. They are not different versions of Copilot.
 
-No requiere IA.
+Microsoft 365 Copilot is an AI productivity product that can be acquired independently as an add-on to an eligible Microsoft 365 subscription or obtained as part of Microsoft 365 E7.
 
-**3. Data storage**
+### **Microsoft 365 licensing structure**
 
-Repositorio estructurado. Tecnología pendiente de validación.
-
-No requiere IA.
-
-**4. Data analysis & reporting**
-
-Excel, Power Query, Power BI, analista.
-
-La IA puede aportar valor adicional.
-
-**Business stakeholders**
-
-Dashboards, KPI, reporting y toma de decisiones.
-
-## **4.1. ¿Dónde aporta valor Copilot?**
-
-| Actividad                                                | IA necesaria                       | Valor añadido potencial |
-| -------------------------------------------------------- | ---------------------------------- | ----------------------- |
-| Detectar un nuevo correo                                 | No                                 | Ninguno significativo   |
-| Extraer metadatos                                        | No                                 | Ninguno significativo   |
-| Registrar fecha y hora                                   | No                                 | Ninguno                 |
-| Identificar duplicados mediante ID                       | No                                 | Bajo                    |
-| Relacionar correos y respuestas mediante identificadores | No                                 | Bajo                    |
-| Calcular tiempos de respuesta                            | No                                 | Bajo                    |
-| Calcular medianas y percentiles                          | No                                 | Bajo                    |
-| Calcular cumplimiento de SLA                             | No                                 | Bajo                    |
-| Diseñar flujos de Power Automate                         | No                                 | Alto                    |
-| Desarrollar fórmulas y consultas                         | No                                 | Alto                    |
-| Identificar anomalías y tendencias                       | No                                 | Medio/alto              |
-| Crear dashboards                                         | No                                 | Alto                    |
-| Interpretar resultados                                   | No                                 | Alto                    |
-| Generar informes narrativos                              | No                                 | Alto                    |
-| Clasificar correos según su contenido                    | Depende                            | Alto                    |
-| Crear un asistente conversacional para consultar KPI     | Sí, para la interacción generativa | Alto                    |
-
-Fijate que la IA no es indispensable para prácticamente ninguno de los KPI tradicionales. Sin embargo, puede reducir considerablemente el esfuerzo necesario para desarrollar y mantener la herramienta.
-
-**La IA debería asistir al analista, no necesariamente formar parte del motor de cálculo de los KPI.**
-
-Además, desde el punto de vista de auditoría, prefiero que los KPI se calculen mediante reglas deterministas, reproducibles y documentadas, en lugar de depender de la interpretación de un modelo de IA.
-
-Esto es especialmente relevante en una empresa del sector asegurador.
-
-## **4.2. ¿Necesitamos asignar una licencia a Exchange?**
-
-Aquí hay otra distinción técnica que me parece fundamental aclarar con el responsable de Exchange.
-
-Cuando te dicen que quieren asignar una licencia al *applicativo de Exchange*, podrían estar refiriéndose a entidades diferentes:
-
-| Entidad             | Consideración                                   |
-| ------------------- | ----------------------------------------------- |
-| Exchange Online     | Servicio de correo electrónico.                 |
-| Shared mailbox      | Casilla compartida.                             |
-| Service account     | Cuenta utilizada para ejecutar procesos.        |
-| Service principal   | Identidad de una aplicación en Microsoft Entra. |
-| Power Automate flow | Proceso automatizado.                           |
-| AI agent            | Agente que ejecuta tareas utilizando IA.        |
-
-No son intercambiables y no se licencian de la misma manera.
-
-Por ejemplo, una casilla compartida puede funcionar sin licencia propia hasta determinados límites de almacenamiento, aunque algunas funcionalidades avanzadas de retención, compliance o archivado pueden requerirla.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
-
-Microsoft Learn+1
-
-
-
-Además, el conector Office 365 Outlook está clasificado por Microsoft como un **Standard Connector** de Power Automate.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
-
-Microsoft Learn
-
-
-
-Esto significa que, dependiendo de la arquitectura definitiva, es posible que ni siquiera necesitemos adquirir Power Automate Premium para la extracción inicial.
-
-Habrá que verificar los conectores utilizados, el propietario del flujo, las credenciales de conexión y los límites de ejecución.
-
-# **5. Matriz comparativa de escenarios de implementación**
-
-Yo crearía una cuarta matriz para incorporar a las tres que ya tenés:
-
-**Licensing & Cost-Benefit Analysis**
-
-No compararía únicamente E5 contra E7. Compararía escenarios completos de implementación.
-
-Asumiendo que actualmente disponés de Microsoft 365 E5 EEE sin Teams:
-
-| Escenario                | Licencia adicional                     | Coste extra mensual | Coste extra anual | Adecuación al proyecto actual                                |
-| ------------------------ | -------------------------------------- | ------------------- | ----------------- | ------------------------------------------------------------ |
-| A — Baseline             | Ninguna                                | 0 €                 | 0 €               | Alta, si los conectores y límites existentes son suficientes |
-| B — AI for extraction    | Copilot en una cuenta técnica elegible | 26,00 €             | 312,00 €          | Baja                                                         |
-| C — AI-assisted analyst  | Copilot para el analista               | 26,00 €             | 312,00 €          | Alta                                                         |
-| D — Analyst E7 upgrade   | Upgrade de E5 a E7                     | 33,80 €             | 405,60 €          | Alta, con capacidades adicionales                            |
-| E — Premium automation   | Power Automate Premium                 | 13,00 €             | 156,00 €          | Condicional                                                  |
-| F — Process licensing    | Power Automate Process                 | 130,00 €            | 1.560,00 €        | Condicional                                                  |
-| G — Autonomous AI agents | Copilot Studio Capacity Pack           | 173,30 €            | 2.079,60 €        | Baja en esta etapa                                           |
-
-El escenario B es ilustrativo: presupone una cuenta de usuario elegible con una licencia base existente. No significa que se pueda asignar directamente Microsoft 365 Copilot a un servicio de Exchange o a un service principal.
-
-### **5.1. Matriz de evaluación cualitativa**
-
-También incorporaría una evaluación funcional para evitar que la decisión se base exclusivamente en el precio.
-
-| Criterio                    | Sin IA adicional | Copilot en extracción | Copilot analista | E7 analista |
-| --------------------------- | ---------------- | --------------------- | ---------------- | ----------- |
-| Data collection             | Alta             | Alta                  | Alta             | Alta        |
-| Data analysis               | Media            | Media                 | Alta             | Alta        |
-| Development productivity    | Media            | Media                 | Alta             | Alta        |
-| Reporting productivity      | Media            | Media                 | Alta             | Alta        |
-| Data minimization           | Alta             | Depende               | Alta\*           | Alta\*      |
-| Agent development           | Limitada         | Condicional           | Alta             | Alta        |
-| Agent governance            | Limitada         | Limitada              | Parcial          | Alta        |
-| Reusability across projects | —                | Baja                  | Alta             | Alta        |
-| Additional cost             | Nulo             | Medio                 | Medio            | Medio/alto  |
-
-\\\* Siempre que Copilot trabaje con el dataset autorizado y no se le otorguen accesos innecesarios a las casillas de correo.
-
-Estas valoraciones son una propuesta inicial de análisis, no resultados medidos ni validados por los responsables.
-
-## **5.2. Simulador de costes**
-
-Te dejo un pequeño simulador para que puedas explorar diferentes escenarios según la cantidad de analistas que finalmente participen en el proyecto.
-
-## **Email KPI — Licensing cost simulator**
-
-Costes incrementales respecto a las licencias existentes, sin IVA.
-
-Analistas
-
-**1**
-
-1
-
-5
-
-10
-
-Licencia actual del analista
-
-Microsoft 365 E3 EEE
+**E5 + Copilot**
 
 Microsoft 365 E5
 
-Sin Teams (EEE)Con Teams
+Existing enterprise subscription
 
-Licencias adicionales opcionales
+Microsoft 365 Copilot
 
-Power Automate Premium — 13 €/analista
+Paid AI add-on
 
-Power Automate Process — 130 €/mes (un proceso)
+**Microsoft 365 E7**
 
-**Copilot Studio**
+Microsoft 365 E5
 
-173,30 € por pack de 25.000 créditos
+Enterprise subscription
 
-0 packs
+Microsoft 365 Copilot
 
-### **Inversión adicional**
+Microsoft Agent 365
 
-Licencia actual
+Microsoft Entra Suite
 
-0,00 €/mes
-
-0,00 € / año
-
-Licencia actual + Copilot
-
-26,00 €/mes
-
-312,00 € / año
-
-Upgrade a E7
-
-33,80 €/mes
-
-405,60 € / año
-
-Diferencia anual entre Copilot como add-on y el upgrade a E7
-
-# **93,60 €**
-
-&#x20;Copiar resultadosModelo orientativo. Las licencias opcionales pueden no ser necesarias simultáneamente. No incluye consumos variables ni costes de infraestructura.
-
-# **6. Mi recomendación para el proyecto**
-
-Teniendo en cuenta las decisiones que ya se tomaron, propondría una implementación progresiva.
-
-**1**
-
-**Phase 1 — Deterministic data collection**
-
-Etapa actual
-
-Exchange y Power Automate sin incorporar IA al flujo de extracción. Capturar exclusivamente los metadatos necesarios, siguiendo el principio de minimización de datos.
-
-**2**
-
-**Phase 2 — AI-assisted development & analysis**
-
-Recomendado
-
-Asignar Microsoft 365 Copilot al analista para facilitar el desarrollo de los procesos, la documentación, el análisis de datos y la generación de informes.
-
-**3**
-
-**Phase 3 — AI-enhanced reporting**
-
-Evaluar la creación de un agente que permita a los responsables consultar los KPI mediante lenguaje natural, trabajando sobre información previamente procesada y autorizada.
-
-**4**
-
-**Phase 4 — Agent governance & scaling**
-
-Evaluar la necesidad de Agent 365, Copilot Studio independiente y automatizaciones autónomas según las necesidades reales de la organización.
-
-## **6.1. ¿Qué ventajas tendría que vos recibieras E7?**
-
-Hay un argumento adicional que no limitaría exclusivamente al proyecto Email KPI.
-
-Por las características multifuncionales de tu puesto, incluyendo análisis de vulnerabilidades, automatización, inventario de recursos, gestión de accesos y documentación, una licencia asignada a vos podría aportar valor a varios proyectos simultáneamente.
-
-En cambio, una licencia asignada a una cuenta técnica para un único proceso tendría una utilidad mucho más restringida.
-
-Esto introduce otros criterios de evaluación:
-
-- Resource utilization.
-- Cross-project applicability.
-- Development efficiency.
-- Cost-benefit ratio.
-- Scalability.
-- Knowledge transfer.
-- Time savings.
-
-De todos modos, al tratarse de un internship, diseñaría la solución de producción de forma que **su funcionamiento no dependa de tu cuenta personal corporativa ni de que conserves tu licencia cuando finalice el stage**.
-
-La licencia del analista puede acelerar el desarrollo. La infraestructura de producción debe ser independiente del analista.
-
-# **7. Puntos pendientes de validación**
-
-Antes de presentar una recomendación definitiva, intentaría obtener respuesta a las siguientes preguntas.
-
-### **Licensing assessment checklist**
-
-0/10
-
-**Current licensing**
-
-¿Qué licencia exacta tiene actualmente el analista: E3, E5, Office 365 E5 u otra?
-
-**Corporate pricing**
-
-¿Cuáles son los precios negociados por la empresa con Microsoft?
-
-**Technical identity**
-
-¿Qué entidad concreta recibiría la licencia destinada al aplicativo de Exchange?
-
-**Flow ownership**
-
-¿Quién será el propietario de los flujos de Power Automate en producción?
-
-**Connector requirements**
-
-¿Se utilizarán exclusivamente conectores Standard o también Premium?
-
-**Data storage**
-
-¿Dónde se almacenarán los datos extraídos?
-
-**Agent requirements**
-
-¿Existe actualmente algún requerimiento funcional que necesite un agente de IA?
-
-**Existing capacity**
-
-¿Dispone ya la organización de créditos de Copilot Studio o licencias Power Automate Premium?
-
-**Data governance**
-
-¿Qué restricciones adicionales de acceso a datos se aplicarán a Copilot?
-
-**Business continuity**
-
-¿Quién mantendrá la herramienta cuando finalice el internship?
-
-&#x20;Copiar checklist
-
-Hay también una cuestión técnica que aprovecharía para investigar ahora que tenés terminada la matriz de Data Requirements: comprobar si los identificadores disponibles permiten correlacionar correos y respuestas sin utilizar el subject.
-
-Microsoft Graph distingue entre `id`, `internetMessageId`, `conversationId`, `conversationIndex` y los encabezados de Internet del mensaje. No todos cumplen la misma función.&#x20;
+Microsoft 365 E7 combines E5, Copilot and additional agent governance and identity management capabilities.&#x20;
 
 [image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
 
 Microsoft Learn+1
 
+### **4.1. Product definitions**
 
+| Product                     | Primary purpose                                                                              | Relevance to Email KPI            |
+| --------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------- |
+| Microsoft 365 E5            | Enterprise productivity, security, compliance and business intelligence                      | Existing foundation               |
+| Microsoft 365 E7            | E5 combined with advanced AI, identity and agent governance capabilities                     | Potential analyst upgrade         |
+| Microsoft 365 Copilot Basic | Limited enterprise AI assistance                                                             | Currently available               |
+| Microsoft 365 Copilot       | Advanced AI assistance integrated with Microsoft applications and authorized enterprise data | Analyst productivity              |
+| Microsoft Copilot Studio    | Development and deployment of customized AI agents                                           | Potential future development      |
+| Microsoft Agent 365         | Agent inventory, monitoring, security and governance                                         | Potential future governance       |
+| Microsoft Entra Suite       | Advanced identity and access management                                                      | Cross-project security activities |
+| Microsoft Power Automate    | Workflow and process automation                                                              | Core data collection component    |
+| Microsoft Power BI          | Data visualization, analysis and reporting                                                   | Potential reporting component     |
 
-Si conseguimos validar una correlación fiable mediante identificadores, reforzaríamos todavía más el argumento de que la extracción no necesita IA ni acceso al contenido de los mensajes.
+### **4.2. Functional comparison**
 
-## **8. Conclusión para presentar al responsable**
+| Capability                                  | E5 (current) | E5 + Copilot | E7          |
+| ------------------------------------------- | ------------ | ------------ | ----------- |
+| Office desktop applications                 | Included     | Included     | Included    |
+| Exchange Online                             | Included     | Included     | Included    |
+| SharePoint Online                           | Included     | Included     | Included    |
+| Power BI Pro                                | Included     | Included     | Included    |
+| Power Automate standard capabilities        | Included     | Included     | Included    |
+| Enterprise security and compliance          | Included     | Included     | Included    |
+| Copilot Basic                               | Included     | Included     | Included    |
+| Full Microsoft 365 Copilot                  | —            | Included     | Included    |
+| Advanced embedded Copilot in Word and Excel | —            | Included     | Included    |
+| Advanced work-context AI assistance         | Limited      | Included     | Included    |
+| Advanced agent development capabilities     | Limited      | Conditional  | Conditional |
+| Microsoft Agent 365                         | —            | —            | Included    |
+| Full Microsoft Entra Suite                  | —            | —            | Included    |
+| Power Automate Premium                      | Separate     | Separate     | Separate    |
+| Autonomous agent consumption                | Separate\*   | Separate\*   | Separate\*  |
 
-Si tuviera que condensar todo el análisis en una recomendación profesional en inglés para incorporar a tu documentación, utilizaría la siguiente:
+\\\* Subject to the specific agent implementation, execution context, included entitlements and consumption-based licensing.
 
-### Preliminary Licensing Recommendation — Email KPI Project
+Actual availability remains dependent on the organization's administrative configuration, permissions and security policies.
 
-At the current stage of the Email KPI project, artificial intelligence is not a functional requirement for email metadata extraction, data storage or standard KPI calculation.
+### **4.3. Copilot Studio and agent licensing**
 
-Microsoft Exchange and Power Automate should be sufficient to support the initial data collection process, subject to the validation of connector requirements, execution limits and technical permissions.
+Copilot Studio is not exclusive to Microsoft 365 E7.
 
-Allocating a Microsoft 365 Copilot license to the analyst rather than to the data collection process would potentially provide greater added value by supporting:
+An analyst with Microsoft 365 E5 and a Microsoft 365 Copilot add-on can also access certain agent development capabilities.
 
-- Solution development and maintenance.
-- Data transformation and analysis.
-- KPI implementation and validation.
-- Reporting and documentation.
-- Reusability across other internal projects.
+However, agent licensing must distinguish between different use cases:
 
-Two licensing alternatives should be considered:
+| Use case                                     | Licensing consideration                                    |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| AI assistance when designing a workflow      | Depends on the authoring product and available AI features |
+| User-interactive agents within Microsoft 365 | Certain capabilities included with Microsoft 365 Copilot   |
+| Agents executing Power Automate flows        | Subject to agent and flow execution rights                 |
+| Autonomous agents triggered by system events | Potential consumption-based charges                        |
+| Agents using advanced AI models              | Potential additional Copilot Credit consumption            |
+| Workflows using premium connectors           | Separate licensing may be required                         |
+| Enterprise agent monitoring and governance   | Microsoft Agent 365                                        |
 
-- Retaining the existing Microsoft 365 license and adding Microsoft 365 Copilot.
-- Upgrading the analyst's license to Microsoft 365 E7.
-
-Based on public European pricing references, the incremental cost difference between Microsoft 365 E5 with Copilot and Microsoft 365 E7 is approximately €7.80 per user per month for the EEA plans without Teams.
-
-The final decision should consider the organization's existing licensing agreements, security and governance requirements, and potential cross-project benefits.
-
-Additional AI agent capabilities should only be introduced into the production workflow when justified by validated business requirements.
-
-**Mi conclusión:** estoy de acuerdo con Copilot respecto a *dónde* asignar las capacidades de IA. Sin embargo, agregaría una tercera alternativa a las dos que originalmente te propusieron: mantener E5 y añadir Microsoft 365 Copilot.
-
-No tenemos todavía una justificación funcional para incorporar IA al proceso de extracción, ni una justificación suficiente para afirmar que E7 es indispensable. Pero, por la pequeña diferencia de precio respecto a E5 + Copilot, E7 merece ser evaluado en el contexto de todas tus responsabilidades y no solamente de este proyecto.
-
-La principal limitación de este análisis es que desconozco las licencias exactas y los precios corporativos de tu empresa. He utilizado deliberadamente precios públicos franceses como referencia europea y una arquitectura de extracción sin IA como escenario base. Ambos supuestos deberán validarse antes de convertir esta propuesta en una decisión de compra.
-
-Creo que es una muy buena línea de investigación para esta etapa del proyecto de **Email KPI**, porque estás entrando en una cuestión de arquitectura de la solución, optimización de costes y asignación de recursos tecnológicos.
-
-En principio, coincido con la conclusión de Copilot: **parece más razonable dotar al analista de capacidades de inteligencia artificial que asignárselas al sistema encargado de recolectar los datos**. Pero hay que separar la justificación funcional de la justificación económica y técnica. Que sea conveniente que tengas Copilot no significa necesariamente que sea conveniente adquirir E7.
-
-Además, creo que tu confusión está justificada: se están mezclando diferentes niveles de licenciamiento de Microsoft que no son sinónimos.
-
-Voy a separar el análisis en cinco partes:
-
-- Qué son Microsoft 365 E5 y E7.
-- Qué es Microsoft 365 Copilot y cómo se licencia.
-- Qué es Copilot Studio y cómo se relaciona con Power Automate.
-- Qué capacidades necesita realmente nuestro proyecto Email KPI.
-- Cómo construir una matriz comparativa de costes en euros que puedas presentar a tu responsable.
-
-# **1. Entender el ecosistema de licencias de Microsoft**
-
-Microsoft anunció E7 el 9 de marzo de 2026 y lo lanzó comercialmente el 1 de mayo de 2026 bajo el nombre *The Frontier Suite*. Es un producto relativamente reciente.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://blogs.microsoft.com\&sz=32)
-
-The Official Microsoft Blog+1
-
-
-
-**E5 y E7 son planes de Microsoft 365 Enterprise, no versiones de Copilot.** Tu interpretación es correcta.
-
-## **Composición de Microsoft 365 E7**
-
-### **Microsoft 365 E7 — Frontier Suite**
-
-**Microsoft 365 E5**
-
-Exchange Online
-
-Word / Excel / Outlook
-
-Power BI Pro
-
-Power Automate (limitado)
-
-Microsoft Purview
-
-Microsoft Defender
-
-Windows Enterprise
-
-Intune
-
-**Microsoft 365 Copilot**
-
-Asistencia con IA, análisis y creación de agentes.
-
-**Microsoft Agent 365**
-
-Administración, seguridad y gobernanza de agentes.
-
-**Microsoft Entra Suite**
-
-Gestión avanzada de identidades y accesos.
-
-Composición simplificada de E7 según la documentación oficial de Microsoft.
-
-Lo importante de entender esta estructura es que **no necesitás comprar E7 para tener Microsoft 365 Copilot**. Podés tener E3 o E5 y adquirir Copilot como una licencia adicional.
-
-## **1.1. Diferencias funcionales**
-
-| Funcionalidad                                                        | M365 E3  | M365 E5  | M365 E5 + Copilot | M365 E7 |
-| -------------------------------------------------------------------- | -------- | -------- | ----------------- | ------- |
-| Exchange Online                                                      | Sí       | Sí       | Sí                | Sí      |
-| Word, Excel, Outlook                                                 | Sí       | Sí       | Sí                | Sí      |
-| Power Automate básico                                                | Sí       | Sí       | Sí                | Sí      |
-| Power BI Pro                                                         | No       | Sí       | Sí                | Sí      |
-| Copilot Chat básico                                                  | Sí       | Sí       | Sí                | Sí      |
-| Microsoft 365 Copilot completo                                       | No       | No       | Sí                | Sí      |
-| Copilot integrado en Excel y otras aplicaciones con datos de trabajo | No\*     | No\*     | Sí                | Sí      |
-| Creación de agentes con capacidades de Copilot Studio incluidas      | Limitado | Limitado | Sí                | Sí      |
-| Seguridad y compliance avanzados                                     | Parcial  | Sí       | Sí                | Sí      |
-| Microsoft Agent 365                                                  | No       | No       | No                | Sí      |
-| Microsoft Entra Suite completa                                       | No       | No       | No                | Sí      |
-
-\\\* Existen experiencias limitadas de Copilot Chat en determinadas aplicaciones sin la licencia completa.
-
-Microsoft distingue explícitamente entre las capacidades de IA que pueden agregarse a E3/E5 y las que están incorporadas en E7.&#x20;
+Consequently, upgrading to E7 does not automatically provide unlimited agent execution or unrestricted Power Automate Premium capabilities.&#x20;
 
 [image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
 
@@ -695,658 +211,262 @@ Microsoft Learn+2
 
 
 
-# **2. Copilot, Copilot Studio y Agent 365**
+This distinction is particularly important when evaluating AI capabilities for an automated email processing solution.
 
-Estos son tres productos diferentes. Tampoco deben confundirse entre sí.
+## **5. Email KPI — Technical and Functional Requirements**
 
-**Microsoft 365 Copilot Chat**
+### **5.1. Current project scope**
 
-El asistente básico de IA empresarial. Está disponible sin coste adicional con determinadas licencias de Microsoft 365. Tiene limitaciones en el acceso contextual a datos corporativos y algunas funciones avanzadas pueden generar costes.
+Based on the requirements identified to date, the Email KPI solution will collect and process email metadata to generate operational performance indicators.
+
+Microsoft Exchange has been identified as the data source, while Power Automate will be used to capture information when new emails are received or created, subject to technical validation of the relevant triggers.
+
+The initial dataset is expected to include:
+
+| Data element                      | Purpose                                            | Status                        |
+| --------------------------------- | -------------------------------------------------- | ----------------------------- |
+| Email identifier                  | Email identification and traceability              | Identified                    |
+| Reception date and time           | Time-based KPI calculation                         | Identified                    |
+| Creation or sending date and time | Time-based KPI calculation                         | Identified                    |
+| Sender address                    | Communication identification                       | Identified                    |
+| Recipient address                 | Communication identification                       | Identified                    |
+| Conversation or reply identifier  | Email and response correlation                     | Technical validation required |
+| Email subject                     | Potential additional classification or correlation | Conditional                   |
+| Email body                        | Not required for the initial scope                 | Excluded from proposed scope  |
+| Attachments                       | Not required for the initial scope                 | Excluded from proposed scope  |
+
+Historical data availability will be limited to the information accessible when the solution is implemented. Emails previously deleted or moved outside the monitored locations may not be recoverable through the planned extraction mechanism.
+
+### **5.2. Proposed solution architecture**
+
+Production environment
+
+**Microsoft Exchange**
+
+Email metadata source
+
+No AI required
+
+**Power Automate**
+
+Event detection, extraction and validation
+
+No AI required
+
+**Structured Data Repository**
+
+Storage technology to be validated
+
+No AI required
+
+**KPI Calculation**
+
+Validated formulas and business rules
+
+No AI required
+
+**Reporting & Dashboards**
+
+Excel / Power BI / Business stakeholders
+
+AI optional
+
+Development and maintenance environment
+
+**Analyst**
 
 **Microsoft 365 Copilot**
 
-Es la licencia adicional de IA para el usuario. Permite trabajar con datos corporativos autorizados, analizar información, utilizar Copilot integrado en las aplicaciones y crear determinados agentes.
+Workflow development
 
-**Microsoft Copilot Studio**
+Data transformation
 
-Es una plataforma de desarrollo low-code para construir agentes de IA personalizados, conectarlos a fuentes de datos y permitirles realizar acciones o ejecutar flujos de trabajo.
+Formula development
 
-**Microsoft Agent 365**
+KPI validation
 
-Es la plataforma de administración y gobernanza de agentes. Permite supervisar su actividad, gestionar accesos y controlar riesgos. No es la herramienta principal para construirlos.
+Reporting
 
-**Microsoft Power Automate**
+Documentation
 
-Es la plataforma para automatizar procesos. Puede ejecutar acciones en respuesta a eventos o según una programación, sin necesidad de inteligencia artificial.
+Troubleshooting
 
-## **2.1. ¿Es necesario tener E7 para crear agentes con Copilot Studio?**
+Maintenance
 
-**No.** Y este es probablemente uno de los hallazgos más importantes para tu análisis.
+Proposed separation between production processes and AI-assisted development. The production environment remains operational independently of the analyst's Copilot license.
 
-Copilot Studio dispone de diferentes modalidades de licenciamiento:
+### **5.3. Assessment of AI requirements**
 
-- Capacidades incluidas con Microsoft 365 Copilot, incluso si este se adquiere como complemento de E5.
-- Licenciamiento independiente de Copilot Studio.
-- Pago por consumo mediante Copilot Credits.
-- Paquetes de créditos precomprados.
+| Project activity                | AI required                               | Potential AI added value |
+| ------------------------------- | ----------------------------------------- | ------------------------ |
+| Email event detection           | No                                        | Low                      |
+| Metadata extraction             | No                                        | Low                      |
+| Data storage                    | No                                        | Low                      |
+| Duplicate identification        | No                                        | Low                      |
+| Email and response correlation  | No, if reliable identifiers are available | Low                      |
+| Data validation                 | No                                        | Moderate                 |
+| Response time calculation       | No                                        | Low                      |
+| SLA compliance calculation      | No                                        | Low                      |
+| Statistical calculations        | No                                        | Low                      |
+| Workflow development            | No                                        | High                     |
+| Data transformation development | No                                        | High                     |
+| Dashboard development           | No                                        | Moderate to high         |
+| Trend and anomaly investigation | No                                        | Moderate to high         |
+| Result interpretation           | No                                        | High                     |
+| Report generation               | No                                        | High                     |
+| Technical documentation         | No                                        | High                     |
+| Email content classification    | Conditional                               | High                     |
+| Conversational KPI assistant    | Conditional                               | High                     |
 
-La licencia independiente permite escenarios adicionales, como publicar agentes en canales externos o permitir su utilización por usuarios sin licencia individual de Copilot.&#x20;
+The added-value ratings represent a preliminary qualitative assessment and have not yet been validated through productivity measurements.
 
-[image](https://www.google.com/s2/favicons?domain=https://www.microsoft.com\&sz=32)
+The analysis indicates that AI could deliver greater value during the development, maintenance and analytical activities than during the automated extraction of email metadata.
 
-Copilot Studio+1
+## **6. Assessment of Copilot Allocation Alternatives**
 
+### **6.1. Option A — AI capabilities allocated to Microsoft Exchange or the collection process**
 
+This option would introduce AI capabilities directly into, or alongside, the email data collection process.
 
-Por lo tanto, la afirmación de que *E5 no puede utilizar agentes en Power Automate, pero E7 sí* no es del todo correcta.
+**Potential benefits**
 
-Hay que distinguir entre:
+- Automated interpretation of email content.
+- Semantic classification of incoming requests.
+- Identification of communication topics or business categories.
+- Extraction of information from unstructured text.
+- Potential support for future intelligent email processing requirements.
 
-- Utilizar Copilot para ayudarte a diseñar un flujo de Power Automate.
-- Construir un agente que pueda ejecutar un flujo.
-- Ejecutar automáticamente un flujo que invoque capacidades de IA.
-- Administrar y supervisar los agentes de toda la organización.
+**Limitations and disadvantages**
 
-Cada escenario puede tener requisitos de licenciamiento distintos. Incluso con E7, ciertos usos autónomos, conectores Premium o consumos de IA pueden requerir licencias o costes adicionales.
+- No validated requirement currently depends on semantic analysis or email content interpretation.
+- Additional licensing or consumption-based charges may apply.
+- Increased technical complexity.
+- Additional testing and maintenance requirements.
+- Potential exposure of unnecessary email content to AI processing.
+- Additional governance, monitoring and security requirements.
+- Limited applicability to activities outside the email processing solution.
 
-# **3. Comparación de costes en euros**
+#### **Technical licensing clarification**
 
-## **3.1. ¿Por qué aparecen distintos precios en Microsoft?**
+Microsoft Exchange is a service rather than an individual user.
 
-Identifiqué varias razones que pueden explicar las discrepancias que encontraste:
+Before purchasing a license intended for the Exchange application, the actual licensing target must be identified.
 
-| Variable                                | Motivo de la diferencia                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------ |
-| Microsoft 365 vs. Office 365            | Son paquetes diferentes, aunque ambos utilicen la denominación E3 o E5.  |
-| Business vs. Enterprise                 | Están destinados a distintos segmentos empresariales.                    |
-| Con Teams vs. sin Teams                 | Existen licencias específicas para el Espacio Económico Europeo (EEE).   |
-| Licencia completa vs. Add-on            | Una incluye todo el paquete; la otra complementa una licencia existente. |
-| Compromiso mensual vs. anual            | El precio puede variar según la duración del contrato.                   |
-| Per-user vs. Per-process                | Una licencia se asigna a un usuario y la otra a un proceso.              |
-| Consumo vs. suscripción                 | Algunas capacidades de IA se cobran según su utilización.                |
-| Precio público vs. Enterprise Agreement | Las grandes empresas pueden disponer de precios negociados.              |
-| HT vs. TTC                              | Precio sin IVA o con IVA.                                                |
+| Potential licensing target | Licensing consideration                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Exchange Online service    | Not a direct target for a Microsoft 365 Copilot user license                                                       |
+| Shared mailbox             | Exchange-specific licensing rules apply                                                                            |
+| Technical user account     | A user-based Copilot license may be possible if eligible, but does not automatically license autonomous processing |
+| Service principal          | Application identity; different licensing and execution rules apply                                                |
+| Power Automate flow        | Automation licensing and execution capacity apply                                                                  |
+| Autonomous AI agent        | Copilot Studio and consumption-based licensing may apply                                                           |
 
-Para nuestro análisis utilizaría como referencia los precios Enterprise del mercado francés, en euros y sin IVA, diferenciando explícitamente las versiones con y sin Teams.
+Therefore, the cost of introducing AI into the Exchange-related process cannot be determined simply by assigning the price of a Microsoft 365 Copilot user license.
 
-No son necesariamente los precios que paga tu empresa en Luxemburgo.
+The proposed technical architecture and execution model must first be clarified.
 
-## **3.2. Coste de Microsoft 365 Enterprise**
+### **6.2. Option B — Microsoft 365 Copilot add-on allocated to the analyst**
 
-Precios públicos consultados el 10 de diciembre de 2026.
+This option retains the existing Microsoft 365 E5 subscription and adds Microsoft 365 Copilot to the analyst's account.
 
-| Licencia                       | Con Teams €/mes | Sin Teams (EEE) €/mes |
-| ------------------------------ | --------------- | --------------------- |
-| Microsoft 365 E5               | 58,13 €         | 50,71 €               |
-| Microsoft 365 Copilot (add-on) | 26,00 €         | 26,00 €               |
-| **E5 + Copilot**               | **84,13 €**     | **76,71 €**           |
-| **Microsoft 365 E7**           | **91,92 €**     | **84,51 €**           |
+**Potential benefits**
 
-Fuente: [Microsoft 365 Enterprise – Plans and Pricing](https://www.microsoft.com/fr-fr/microsoft-365/enterprise/microsoft-365-plans-and-pricing/?utm_source=chatgpt.com). Precios por usuario, con compromiso anual y sin IVA.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://www.microsoft.com\&sz=32)
-
-microsoft.com+2
-
-
-
-## **3.3. Coste adicional si actualmente tenés E5**
-
-Esta sería una de las comparaciones más relevantes para presentar a tu responsable.
-
-No interesa tanto cuánto cuesta la licencia completa, sino cuánto dinero adicional debe invertir la empresa respecto de lo que ya paga.
-
-Escenario de referencia · Licencias EEE sin Teams
-
-Upgrade E5 + Copilot
-
-# **+26,00 €**
-
-por mes / usuario
-
-Upgrade E5 → E7
-
-# **+33,80 €**
-
-por mes / usuario
-
-#### **Coste anual total de las licencias**
-
-E5
-
-608,52 €
-
-E5 + Copilot
-
-920,52 €
-
-E7
-
-1.014,12 €
-
-Diferencia entre E5 + Copilot y E7
-
-# **93,60 € / año**
-
-Y aquí aparece algo interesante: **la diferencia económica entre añadir Copilot a E5 y migrar directamente a E7 no es muy grande**, al menos según los precios públicos.
-
-Son solamente 7,80 € adicionales por mes en el escenario sin Teams.
-
-Eso hace que E7 merezca ser considerado si las capacidades adicionales de seguridad y gobernanza tienen utilidad para otras actividades de tu puesto.
-
-## **3.4. Otras licencias que debemos considerar**
-
-| Producto                       | Precio de referencia mensual | Unidad de facturación    |
-| ------------------------------ | ---------------------------- | ------------------------ |
-| Copilot Chat                   | 0 € adicionales              | Usuario elegible         |
-| Microsoft 365 Copilot          | 26,00 €                      | Usuario                  |
-| Power Automate Premium         | 13,00 €                      | Usuario                  |
-| Power Automate Process         | 130,00 €                     | Proceso/bot              |
-| Copilot Studio – Capacity Pack | 173,30 €                     | Tenant / 25.000 créditos |
-| Copilot Studio – Pay as you go | Variable                     | Consumo                  |
-
-Fuentes: [Power Automate Pricing](https://www.microsoft.com/fr-fr/power-platform/products/power-automate/pricing?utm_source=chatgpt.com) y [Copilot Studio Pricing](https://www.microsoft.com/fr-fr/microsoft-365-copilot/pricing/copilot-studio?utm_source=chatgpt.com).&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://www.microsoft.com\&sz=32)
-
-Microsoft Power Platform+2
-
-
-
-Es importante no sumar automáticamente estos productos. Cada uno resuelve necesidades diferentes.
-
-# **4. Aplicación al proyecto Email KPI**
-
-Retomando lo que validaste durante la última reunión, tenemos una arquitectura en la que la extracción de datos se realizará mediante Exchange y Power Automate, registrando la información de cada nuevo correo.
-
-Desde el punto de vista funcional, separaría el proyecto en cuatro capas.
-
-**1. Data source — Microsoft Exchange**
-
-Identificación del correo, remitente, destinatario, fecha y hora.
-
-No requiere IA.
-
-**2. Data extraction — Power Automate**
-
-Captura, transformación, validación y almacenamiento de datos.
-
-No requiere IA.
-
-**3. Data storage**
-
-Repositorio estructurado. Tecnología pendiente de validación.
-
-No requiere IA.
-
-**4. Data analysis & reporting**
-
-Excel, Power Query, Power BI, analista.
-
-La IA puede aportar valor adicional.
-
-**Business stakeholders**
-
-Dashboards, KPI, reporting y toma de decisiones.
-
-## **4.1. ¿Dónde aporta valor Copilot?**
-
-| Actividad                                                | IA necesaria                       | Valor añadido potencial |
-| -------------------------------------------------------- | ---------------------------------- | ----------------------- |
-| Detectar un nuevo correo                                 | No                                 | Ninguno significativo   |
-| Extraer metadatos                                        | No                                 | Ninguno significativo   |
-| Registrar fecha y hora                                   | No                                 | Ninguno                 |
-| Identificar duplicados mediante ID                       | No                                 | Bajo                    |
-| Relacionar correos y respuestas mediante identificadores | No                                 | Bajo                    |
-| Calcular tiempos de respuesta                            | No                                 | Bajo                    |
-| Calcular medianas y percentiles                          | No                                 | Bajo                    |
-| Calcular cumplimiento de SLA                             | No                                 | Bajo                    |
-| Diseñar flujos de Power Automate                         | No                                 | Alto                    |
-| Desarrollar fórmulas y consultas                         | No                                 | Alto                    |
-| Identificar anomalías y tendencias                       | No                                 | Medio/alto              |
-| Crear dashboards                                         | No                                 | Alto                    |
-| Interpretar resultados                                   | No                                 | Alto                    |
-| Generar informes narrativos                              | No                                 | Alto                    |
-| Clasificar correos según su contenido                    | Depende                            | Alto                    |
-| Crear un asistente conversacional para consultar KPI     | Sí, para la interacción generativa | Alto                    |
-
-Fijate que la IA no es indispensable para prácticamente ninguno de los KPI tradicionales. Sin embargo, puede reducir considerablemente el esfuerzo necesario para desarrollar y mantener la herramienta.
-
-**La IA debería asistir al analista, no necesariamente formar parte del motor de cálculo de los KPI.**
-
-Además, desde el punto de vista de auditoría, prefiero que los KPI se calculen mediante reglas deterministas, reproducibles y documentadas, en lugar de depender de la interpretación de un modelo de IA.
-
-Esto es especialmente relevante en una empresa del sector asegurador.
-
-## **4.2. ¿Necesitamos asignar una licencia a Exchange?**
-
-Aquí hay otra distinción técnica que me parece fundamental aclarar con el responsable de Exchange.
-
-Cuando te dicen que quieren asignar una licencia al *applicativo de Exchange*, podrían estar refiriéndose a entidades diferentes:
-
-| Entidad             | Consideración                                   |
-| ------------------- | ----------------------------------------------- |
-| Exchange Online     | Servicio de correo electrónico.                 |
-| Shared mailbox      | Casilla compartida.                             |
-| Service account     | Cuenta utilizada para ejecutar procesos.        |
-| Service principal   | Identidad de una aplicación en Microsoft Entra. |
-| Power Automate flow | Proceso automatizado.                           |
-| AI agent            | Agente que ejecuta tareas utilizando IA.        |
-
-No son intercambiables y no se licencian de la misma manera.
-
-Por ejemplo, una casilla compartida puede funcionar sin licencia propia hasta determinados límites de almacenamiento, aunque algunas funcionalidades avanzadas de retención, compliance o archivado pueden requerirla.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
-
-Microsoft Learn+1
-
-
-
-Además, el conector Office 365 Outlook está clasificado por Microsoft como un **Standard Connector** de Power Automate.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
-
-Microsoft Learn
-
-
-
-Esto significa que, dependiendo de la arquitectura definitiva, es posible que ni siquiera necesitemos adquirir Power Automate Premium para la extracción inicial.
-
-Habrá que verificar los conectores utilizados, el propietario del flujo, las credenciales de conexión y los límites de ejecución.
-
-# **5. Matriz comparativa de escenarios de implementación**
-
-Yo crearía una cuarta matriz para incorporar a las tres que ya tenés:
-
-**Licensing & Cost-Benefit Analysis**
-
-No compararía únicamente E5 contra E7. Compararía escenarios completos de implementación.
-
-Asumiendo que actualmente disponés de Microsoft 365 E5 EEE sin Teams:
-
-| Escenario                | Licencia adicional                     | Coste extra mensual | Coste extra anual | Adecuación al proyecto actual                                |
-| ------------------------ | -------------------------------------- | ------------------- | ----------------- | ------------------------------------------------------------ |
-| A — Baseline             | Ninguna                                | 0 €                 | 0 €               | Alta, si los conectores y límites existentes son suficientes |
-| B — AI for extraction    | Copilot en una cuenta técnica elegible | 26,00 €             | 312,00 €          | Baja                                                         |
-| C — AI-assisted analyst  | Copilot para el analista               | 26,00 €             | 312,00 €          | Alta                                                         |
-| D — Analyst E7 upgrade   | Upgrade de E5 a E7                     | 33,80 €             | 405,60 €          | Alta, con capacidades adicionales                            |
-| E — Premium automation   | Power Automate Premium                 | 13,00 €             | 156,00 €          | Condicional                                                  |
-| F — Process licensing    | Power Automate Process                 | 130,00 €            | 1.560,00 €        | Condicional                                                  |
-| G — Autonomous AI agents | Copilot Studio Capacity Pack           | 173,30 €            | 2.079,60 €        | Baja en esta etapa                                           |
-
-El escenario B es ilustrativo: presupone una cuenta de usuario elegible con una licencia base existente. No significa que se pueda asignar directamente Microsoft 365 Copilot a un servicio de Exchange o a un service principal.
-
-### **5.1. Matriz de evaluación cualitativa**
-
-También incorporaría una evaluación funcional para evitar que la decisión se base exclusivamente en el precio.
-
-| Criterio                    | Sin IA adicional | Copilot en extracción | Copilot analista | E7 analista |
-| --------------------------- | ---------------- | --------------------- | ---------------- | ----------- |
-| Data collection             | Alta             | Alta                  | Alta             | Alta        |
-| Data analysis               | Media            | Media                 | Alta             | Alta        |
-| Development productivity    | Media            | Media                 | Alta             | Alta        |
-| Reporting productivity      | Media            | Media                 | Alta             | Alta        |
-| Data minimization           | Alta             | Depende               | Alta\*           | Alta\*      |
-| Agent development           | Limitada         | Condicional           | Alta             | Alta        |
-| Agent governance            | Limitada         | Limitada              | Parcial          | Alta        |
-| Reusability across projects | —                | Baja                  | Alta             | Alta        |
-| Additional cost             | Nulo             | Medio                 | Medio            | Medio/alto  |
-
-\\\* Siempre que Copilot trabaje con el dataset autorizado y no se le otorguen accesos innecesarios a las casillas de correo.
-
-Estas valoraciones son una propuesta inicial de análisis, no resultados medidos ni validados por los responsables.
-
-## **5.2. Simulador de costes**
-
-Te dejo un pequeño simulador para que puedas explorar diferentes escenarios según la cantidad de analistas que finalmente participen en el proyecto.
-
-## **Email KPI — Licensing cost simulator**
-
-Costes incrementales respecto a las licencias existentes, sin IVA.
-
-Analistas
-
-**1**
-
-1
-
-5
-
-10
-
-Licencia actual del analista
-
-Microsoft 365 E3 EEE
-
-Microsoft 365 E5
-
-Sin Teams (EEE)Con Teams
-
-Licencias adicionales opcionales
-
-Power Automate Premium — 13 €/analista
-
-Power Automate Process — 130 €/mes (un proceso)
-
-**Copilot Studio**
-
-173,30 € por pack de 25.000 créditos
-
-0 packs
-
-### **Inversión adicional**
-
-Licencia actual
-
-0,00 €/mes
-
-0,00 € / año
-
-Licencia actual + Copilot
-
-26,00 €/mes
-
-312,00 € / año
-
-Upgrade a E7
-
-33,80 €/mes
-
-405,60 € / año
-
-Diferencia anual entre Copilot como add-on y el upgrade a E7
-
-# **93,60 €**
-
-&#x20;Copiar resultadosModelo orientativo. Las licencias opcionales pueden no ser necesarias simultáneamente. No incluye consumos variables ni costes de infraestructura.
-
-# **6. Mi recomendación para el proyecto**
-
-Teniendo en cuenta las decisiones que ya se tomaron, propondría una implementación progresiva.
-
-**1**
-
-**Phase 1 — Deterministic data collection**
-
-Etapa actual
-
-Exchange y Power Automate sin incorporar IA al flujo de extracción. Capturar exclusivamente los metadatos necesarios, siguiendo el principio de minimización de datos.
-
-**2**
-
-**Phase 2 — AI-assisted development & analysis**
-
-Recomendado
-
-Asignar Microsoft 365 Copilot al analista para facilitar el desarrollo de los procesos, la documentación, el análisis de datos y la generación de informes.
-
-**3**
-
-**Phase 3 — AI-enhanced reporting**
-
-Evaluar la creación de un agente que permita a los responsables consultar los KPI mediante lenguaje natural, trabajando sobre información previamente procesada y autorizada.
-
-**4**
-
-**Phase 4 — Agent governance & scaling**
-
-Evaluar la necesidad de Agent 365, Copilot Studio independiente y automatizaciones autónomas según las necesidades reales de la organización.
-
-## **6.1. ¿Qué ventajas tendría que vos recibieras E7?**
-
-Hay un argumento adicional que no limitaría exclusivamente al proyecto Email KPI.
-
-Por las características multifuncionales de tu puesto, incluyendo análisis de vulnerabilidades, automatización, inventario de recursos, gestión de accesos y documentación, una licencia asignada a vos podría aportar valor a varios proyectos simultáneamente.
-
-En cambio, una licencia asignada a una cuenta técnica para un único proceso tendría una utilidad mucho más restringida.
-
-Esto introduce otros criterios de evaluación:
-
-- Resource utilization.
-- Cross-project applicability.
-- Development efficiency.
-- Cost-benefit ratio.
-- Scalability.
-- Knowledge transfer.
-- Time savings.
-
-De todos modos, al tratarse de un internship, diseñaría la solución de producción de forma que **su funcionamiento no dependa de tu cuenta personal corporativa ni de que conserves tu licencia cuando finalice el stage**.
-
-La licencia del analista puede acelerar el desarrollo. La infraestructura de producción debe ser independiente del analista.
-
-# **7. Puntos pendientes de validación**
-
-Antes de presentar una recomendación definitiva, intentaría obtener respuesta a las siguientes preguntas.
-
-### **Licensing assessment checklist**
-
-0/10
-
-**Current licensing**
-
-¿Qué licencia exacta tiene actualmente el analista: E3, E5, Office 365 E5 u otra?
-
-**Corporate pricing**
-
-¿Cuáles son los precios negociados por la empresa con Microsoft?
-
-**Technical identity**
-
-¿Qué entidad concreta recibiría la licencia destinada al aplicativo de Exchange?
-
-**Flow ownership**
-
-¿Quién será el propietario de los flujos de Power Automate en producción?
-
-**Connector requirements**
-
-¿Se utilizarán exclusivamente conectores Standard o también Premium?
-
-**Data storage**
-
-¿Dónde se almacenarán los datos extraídos?
-
-**Agent requirements**
-
-¿Existe actualmente algún requerimiento funcional que necesite un agente de IA?
-
-**Existing capacity**
-
-¿Dispone ya la organización de créditos de Copilot Studio o licencias Power Automate Premium?
-
-**Data governance**
-
-¿Qué restricciones adicionales de acceso a datos se aplicarán a Copilot?
-
-**Business continuity**
-
-¿Quién mantendrá la herramienta cuando finalice el internship?
-
-&#x20;Copiar checklist
-
-Hay también una cuestión técnica que aprovecharía para investigar ahora que tenés terminada la matriz de Data Requirements: comprobar si los identificadores disponibles permiten correlacionar correos y respuestas sin utilizar el subject.
-
-Microsoft Graph distingue entre `id`, `internetMessageId`, `conversationId`, `conversationIndex` y los encabezados de Internet del mensaje. No todos cumplen la misma función.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
-
-Microsoft Learn+1
-
-
-
-Si conseguimos validar una correlación fiable mediante identificadores, reforzaríamos todavía más el argumento de que la extracción no necesita IA ni acceso al contenido de los mensajes.
-
-## **8. Conclusión para presentar al responsable**
-
-Si tuviera que condensar todo el análisis en una recomendación profesional en inglés para incorporar a tu documentación, utilizaría la siguiente:
-
-### Preliminary Licensing Recommendation — Email KPI Project
-
-At the current stage of the Email KPI project, artificial intelligence is not a functional requirement for email metadata extraction, data storage or standard KPI calculation.
-
-Microsoft Exchange and Power Automate should be sufficient to support the initial data collection process, subject to the validation of connector requirements, execution limits and technical permissions.
-
-Allocating a Microsoft 365 Copilot license to the analyst rather than to the data collection process would potentially provide greater added value by supporting:
-
-- Solution development and maintenance.
-- Data transformation and analysis.
-- KPI implementation and validation.
-- Reporting and documentation.
-- Reusability across other internal projects.
-
-Two licensing alternatives should be considered:
-
-- Retaining the existing Microsoft 365 license and adding Microsoft 365 Copilot.
-- Upgrading the analyst's license to Microsoft 365 E7.
-
-Based on public European pricing references, the incremental cost difference between Microsoft 365 E5 with Copilot and Microsoft 365 E7 is approximately €7.80 per user per month for the EEA plans without Teams.
-
-The final decision should consider the organization's existing licensing agreements, security and governance requirements, and potential cross-project benefits.
-
-Additional AI agent capabilities should only be introduced into the production workflow when justified by validated business requirements.
-
-**Mi conclusión:** estoy de acuerdo con Copilot respecto a *dónde* asignar las capacidades de IA. Sin embargo, agregaría una tercera alternativa a las dos que originalmente te propusieron: mantener E5 y añadir Microsoft 365 Copilot.
-
-No tenemos todavía una justificación funcional para incorporar IA al proceso de extracción, ni una justificación suficiente para afirmar que E7 es indispensable. Pero, por la pequeña diferencia de precio respecto a E5 + Copilot, E7 merece ser evaluado en el contexto de todas tus responsabilidades y no solamente de este proyecto.
-
-La principal limitación de este análisis es que desconozco las licencias exactas y los precios corporativos de tu empresa. He utilizado deliberadamente precios públicos franceses como referencia europea y una arquitectura de extracción sin IA como escenario base. Ambos supuestos deberán validarse antes de convertir esta propuesta en una decisión de compra.
-
-Para la futura matriz de Licensing & Cost-Benefit Analysis, registraría la siguiente información:
-Parameter	Current status	Validation status
-Base subscription	Unknown — Enterprise environment	Pending
-Desktop applications	Microsoft 365 Apps for enterprise	Confirmed
-Teams access	Available	Confirmed
-SharePoint access	Available	Confirmed
-Copilot experience	Microsoft 365 Copilot (Basic)	Confirmed by UI
-Copilot Premium add-on	Apparently not assigned	Pending confirmation
-Embedded Copilot	Not currently available to the analyst	Confirmed
-Copilot usage limits	Daily usage limit observed	Confirmed
-Power Automate access	Available	Confirmed
-Power Automate licensing tier	Unknown	Pending
-Corporate licensing cost	Unknown	Pending
-
-Eso es un indicio interesante. Si Power BI te propone inscribirte en Fabric Free, es probable que no tengas actualmente una licencia activa de Power BI Pro.
-
-Esto hace que Microsoft 365 E3 sea una hipótesis más probable que Microsoft 365 E5, aunque todavía no podemos confirmarlo.
-1. ¿Por qué este dato es relevante?
-Microsoft confirma que Power BI Pro está incluido tanto en Microsoft 365 E5 como en Office 365 E5. Sin embargo, los administradores pueden deshabilitar servicios individuales dentro de una licencia asignada. 
-Microsoft Learn+1
-
-
-Por lo tanto, actualizaría nuestras hipótesis de la siguiente manera:
-Licencia posible	Power BI Pro incluido	Compatibilidad con lo observado
-Microsoft 365 E3	No	Alta
-Office 365 E3	No	Alta
-Microsoft 365 E5	Sí	Posible, si está deshabilitado
-Office 365 E5	Sí	Posible, si está deshabilitado
-Microsoft 365 Apps for enterprise + licencias independientes	No	Alta
-Microsoft 365 E7	Sí	Baja
-
-2. Estado actual de nuestra investigación
-Current Licensing Assessment
-Microsoft 365 Apps for enterprise
-Disponible
-
-Microsoft Teams
-Disponible
-
-Exchange Online
-Disponible
-
-SharePoint Online
-Disponible
-
-Power Automate
-Disponible — plan desconocido
-
-Microsoft 365 Copilot Basic
-Disponible
-
-Microsoft 365 Copilot Premium
-Aparentemente no asignado
-
-Power BI Pro
-Aparentemente no habilitado
-
-Microsoft Fabric Free
-Inscripción ofrecida
-
-
-Licencia base más compatible con las observacionesE3 o combinación equivalente
-Pendiente de confirmación por el administrador.
-3. Esto introduce otro factor importante para Email KPI
-Hasta ahora estábamos evaluando principalmente el coste de adquirir capacidades de IA. Pero, si finalmente decidimos utilizar Power BI para presentar los KPI, también tendremos que considerar el licenciamiento de Business Intelligence.
-
-Por ejemplo:
-Escenario	Copilot Premium	Power BI Pro
-M365 E3	No	No
-M365 E3 + Copilot	Sí	No
-M365 E3 + Power BI Pro	No	Sí
-M365 E3 + Copilot + Power BI Pro	Sí	Sí
-M365 E5	No	Sí
-M365 E5 + Copilot	Sí	Sí
-M365 E7	Sí	Sí
-
-Esto significa que la comparación económica podría cambiar si necesitás tanto Copilot como Power BI Pro.
-
-También tendremos que evaluar las licencias de los responsables de las áreas que consumirán los dashboards, porque publicar y compartir informes puede requerir licencias adicionales o capacidad Fabric corporativa.
-4. ¿Qué haría ahora?
-No me inscribiría todavía en Fabric Free. No necesitamos modificar tu configuración actual para continuar la investigación.
-
-Daría por finalizada esta etapa de identificación indirecta y consultaría al responsable de licencias por tres datos concretos:
-- Nombre exacto de tu licencia base de Microsoft 365.
-- Licencias adicionales asignadas a tu usuario.
-- Si Power BI Pro no está contratado para tu usuario o simplemente está deshabilitado.
-Mientras tanto, utilizaría E3 como hipótesis de trabajo para el análisis económico, pero mantendría también el escenario E5.
-
-He confirmado que mi licencia es M365 E5. NO tengo ninguna otra licencia asociada, por ejemplo, no tengo icencia de copilot asociada
-
-¡Excelente! Con esto resolvemos una de las principales incógnitas del análisis. Ahora tenemos un **baseline confirmado por el responsable de licencias**, en lugar de trabajar sobre hipótesis.
-
-## **1. Current Licensing Assessment**
-
-| Parameter                         | Current status                         | Validation |
-| --------------------------------- | -------------------------------------- | ---------- |
-| Base subscription                 | Microsoft 365 E5                       | Confirmed  |
-| Additional licenses               | None                                   | Confirmed  |
-| Microsoft 365 Copilot Basic       | Available                              | Confirmed  |
-| Microsoft 365 Copilot paid add-on | Not assigned                           | Confirmed  |
-| Teams                             | Available                              | Confirmed  |
-| Embedded Copilot in Word/Excel    | Not available                          | Confirmed  |
-| Power BI Pro                      | Included in E5, apparently not enabled | Pending    |
-| Power Automate Premium            | No additional license                  | Confirmed  |
-| Copilot Studio tenant capacity    | Unknown                                | Pending    |
-| Corporate licensing cost          | Unknown                                | Pending    |
-
-Lo de Power BI ahora resulta particularmente interesante. Como E5 incluye Power BI Pro, es posible que ese servicio esté deshabilitado para tu usuario. **Si lo necesitáramos para Email KPI, quizás bastaría con habilitarlo, sin comprar una licencia adicional.**
-
-No asumiría todavía que está deshabilitado: eso también convendría confirmarlo.
-
-## **2. Comparación económica actualizada**
-
-Ahora podemos eliminar E3 de nuestro análisis principal y concentrarnos en tres escenarios.
-
-Microsoft confirma que E7 comprende E5, Microsoft 365 Copilot, Microsoft Entra Suite y Microsoft Agent 365.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
-
-Microsoft Learn+1
-
-
-
-Tomando los precios públicos franceses, con Teams incluido, sin IVA y con compromiso anual:
-
-| Concepto                    | E5 (actual) | E5 + Copilot | E7           |
-| --------------------------- | ----------- | ------------ | ------------ |
-| Licencia base mensual       | 58,13 €     | 58,13 €      | 91,92 €      |
-| Copilot add-on              | —           | 26,00 €      | Incluido     |
-| **Coste mensual total**     | **58,13 €** | **84,13 €**  | **91,92 €**  |
-| Coste anual total           | 697,56 €    | 1.009,56 €   | 1.103,04 €   |
-| **Coste adicional mensual** | **0 €**     | **26,00 €**  | **33,79 €**  |
-| **Coste adicional anual**   | **0 €**     | **312,00 €** | **405,48 €** |
-
-Fuentes: tarifas oficiales de Microsoft.&#x20;
+- Advanced AI assistance integrated into Microsoft 365 applications.
+- Support for Excel formulas, data analysis and transformations.
+- Assistance with Power Automate workflow development, where supported.
+- Support for technical and functional documentation.
+- Assistance with KPI definition, implementation and validation.
+- Support for report preparation and result interpretation.
+- Access to certain Copilot Studio agent development capabilities.
+- Reusability across multiple internal projects.
+
+**Limitations and disadvantages**
+
+- Additional recurring user licensing cost.
+- AI-generated outputs require human validation.
+- Actual functionality depends on organizational policies.
+- Does not automatically include Power Automate Premium.
+- Does not include the full Agent 365 or Entra Suite capabilities provided by E7.
+- Autonomous agent execution may generate separate consumption costs.
+
+### **6.3. Option C — Upgrade the analyst to Microsoft 365 E7**
+
+This option replaces the analyst's current E5 subscription with Microsoft 365 E7.
+
+In addition to the benefits identified in Option B, E7 provides advanced identity management and agent governance capabilities.
+
+| Additional E7 component | Potential business benefit                                             |
+| ----------------------- | ---------------------------------------------------------------------- |
+| Microsoft Agent 365     | Agent inventory and visibility                                         |
+| Microsoft Agent 365     | Monitoring and governance of AI agents                                 |
+| Microsoft Agent 365     | Additional security and management capabilities for agent environments |
+| Microsoft Entra Suite   | Advanced identity and access management                                |
+| Microsoft Entra Suite   | Additional identity governance and access security capabilities        |
+
+These additional components could be particularly relevant if the organization intends to expand its use of AI agents or involve the analyst in broader identity management, security and AI governance activities.
+
+**Limitations and disadvantages**
+
+- Higher recurring cost than E5 plus Microsoft 365 Copilot.
+- No immediate requirement for advanced agent governance has been validated within the Email KPI project.
+- Advanced identity management capabilities may not be relevant to the analyst's assigned permissions.
+- Organizational adoption and administrative configuration may be necessary.
+- E7 does not eliminate the potential need for separate automation or AI consumption licensing.
+
+### **6.4. Comparative assessment**
+
+| Evaluation criterion                        | Option A: AI for extraction    | Option B: E5 + Copilot analyst | Option C: E7 analyst |
+| ------------------------------------------- | ------------------------------ | ------------------------------ | -------------------- |
+| Alignment with current project requirements | Low                            | High                           | High                 |
+| Improvement of metadata extraction          | Low                            | No direct impact               | No direct impact     |
+| Development productivity                    | Limited                        | High                           | High                 |
+| Data analysis support                       | Limited                        | High                           | High                 |
+| Reporting productivity                      | Limited                        | High                           | High                 |
+| Cross-project applicability                 | Low                            | High                           | High                 |
+| Advanced agent development                  | Conditional                    | Available\*                    | Available\*          |
+| Agent governance capabilities               | Depends on licensing           | Limited                        | Advanced             |
+| Identity management capabilities            | Depends on licensing           | Existing E5                    | Advanced             |
+| Additional production complexity            | Higher                         | Low                            | Low                  |
+| Potential data privacy exposure             | Higher if content is processed | Manageable\*\*                 | Manageable\*\*       |
+| Predictability of additional costs          | Lower                          | High                           | High                 |
+| Immediate implementation justification      | Low                            | High                           | Moderate to high     |
+
+\\\* Subject to licensing entitlements, administrative permissions and consumption requirements.
+
+\\\*\* Subject to appropriate permissions, data governance and restrictions on accessible information.
+
+The assessment favors Options B and C for the current project stage.
+
+## **7. Financial Assessment**
+
+### **7.1. Pricing methodology**
+
+The financial comparison is based on the following assumptions:
+
+| Parameter                         | Reference                            |
+| --------------------------------- | ------------------------------------ |
+| Currency                          | EUR                                  |
+| Market reference                  | France — European Enterprise pricing |
+| Pricing reference date            | 10 December 2026                     |
+| VAT                               | Excluded                             |
+| Subscription commitment           | Annual                               |
+| Existing analyst license          | Microsoft 365 E5                     |
+| Number of analysts                | One                                  |
+| Corporate negotiated pricing      | Not available                        |
+| Existing tenant-level AI capacity | Unknown                              |
+
+Public Microsoft prices are used as indicative reference values. Actual procurement costs must be confirmed against the organization's Microsoft licensing agreement.
+
+### **7.2. Analyst licensing comparison**
+
+| License                      | Monthly cost with Teams | Annual cost with Teams | Monthly cost without Teams (EEA) | Annual cost without Teams (EEA) |
+| ---------------------------- | ----------------------- | ---------------------- | -------------------------------- | ------------------------------- |
+| Microsoft 365 E5             | €58.13                  | €697.56                | €50.71                           | €608.52                         |
+| Microsoft 365 Copilot add-on | €26.00                  | €312.00                | €26.00                           | €312.00                         |
+| **E5 + Copilot**             | **€84.13**              | **€1,009.56**          | **€76.71**                       | **€920.52**                     |
+| **Microsoft 365 E7**         | **€91.92**              | **€1,103.04**          | **€84.51**                       | **€1,014.12**                   |
+
+Sources: Microsoft Enterprise pricing, Microsoft Partner Center European pricing and Microsoft 365 Copilot pricing.&#x20;
 
 [image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
 
@@ -1354,97 +474,370 @@ Microsoft Learn+2
 
 
 
-### **Additional annual investment**
+### **7.3. Incremental cost comparison**
 
-E5 — Current configuration
+Considering Microsoft 365 E5 with Teams as the reference configuration:
 
-**0,00 €**
+### **Annual licensing expenditure per analyst**
+
+E5 — Current license
+
+**€697.56**
 
 E5 + Microsoft 365 Copilot
 
-**312,00 €**
+**€1,009.56**
 
-E7 — Frontier Suite
+Microsoft 365 E7
 
-**405,48 €**
+**€1,103.04**
 
-Diferencia mensual E7 vs. E5 + Copilot
+Existing expenditure
 
-# **7,79 €**
+Additional expenditure
 
-Diferencia anual
+| Cost indicator                     | Current E5 | E5 + Copilot | E7        |
+| ---------------------------------- | ---------- | ------------ | --------- |
+| Total monthly cost                 | €58.13     | €84.13       | €91.92    |
+| Total annual cost                  | €697.56    | €1,009.56    | €1,103.04 |
+| Additional monthly cost            | €0.00      | €26.00       | €33.79    |
+| Additional annual cost             | €0.00      | €312.00      | €405.48   |
+| Increase over existing expenditure | 0%         | 44.7%        | 58.1%     |
 
-# **93,48 €**
+The additional cost of selecting E7 instead of E5 plus Microsoft 365 Copilot is:
 
-## **3. Comparación de funcionalidades que adquirirías**
+- **€7.79 per month.**
+- **€93.48 per year.**
+- Approximately 9.3% more than the combined E5 and Copilot subscription cost.
 
-Ahora podemos hacer un cuadro mucho más útil: en lugar de comparar todas las funcionalidades de los paquetes, podemos identificar **qué ganarías respecto a lo que ya tenés**.
+For the equivalent EEA licenses without Teams, the annual cost difference is €93.60.
 
-| Funcionalidad                                   | E5 actual | E5 + Copilot | E7       |
-| ----------------------------------------------- | --------- | ------------ | -------- |
-| Microsoft 365 Apps                              | Sí        | Sí           | Sí       |
-| Teams                                           | Sí        | Sí           | Sí       |
-| Exchange Online                                 | Sí        | Sí           | Sí       |
-| Power BI Pro                                    | Incluido  | Incluido     | Incluido |
-| Power Automate Standard                         | Sí        | Sí           | Sí       |
-| Copilot Basic                                   | Sí        | Sí           | Sí       |
-| Microsoft 365 Copilot completo                  | No        | Sí           | Sí       |
-| Copilot integrado en Excel y Word               | No\*      | Sí           | Sí       |
-| Acceso contextual avanzado a datos corporativos | Limitado  | Sí           | Sí       |
-| Creación de agentes con Copilot Studio          | Limitado  | Sí\*\*       | Sí\*\*   |
-| Microsoft Agent 365                             | No        | No           | Sí       |
-| Microsoft Entra Suite completa                  | No        | No           | Sí       |
-| Power Automate Premium                          | No        | No\*\*\*     | No\*\*\* |
+### **7.4. Potential automation and agent licensing costs**
 
-\\\* Según tu configuración actual.
+If AI capabilities are introduced into the automated email processing solution, additional products may need to be considered.
 
-\\\*\* Dentro de los derechos de uso incluidos. Algunos escenarios requieren capacidad adicional.
+| Product                      | Monthly reference cost | Annual reference cost | Licensing unit                     |
+| ---------------------------- | ---------------------- | --------------------- | ---------------------------------- |
+| Microsoft 365 Copilot        | €26.00                 | €312.00               | Per eligible user                  |
+| Power Automate Premium       | €13.00                 | €156.00               | Per user                           |
+| Power Automate Process       | €130.00                | €1,560.00             | Per allocated process/bot          |
+| Copilot Studio Capacity Pack | €173.30                | €2,079.60             | Per monthly pack of 25,000 credits |
+| Copilot Studio Pay-as-you-go | Variable               | Variable              | Based on consumption               |
 
-\\\*\*\* La adquisición de Microsoft 365 Copilot o E7 no sustituye automáticamente el licenciamiento independiente de Power Automate Premium.
+Sources: Microsoft Power Automate and Copilot Studio pricing.&#x20;
 
-## **4. Evaluación del beneficio para tu puesto**
+[image](https://www.google.com/s2/favicons?domain=https://www.microsoft.com\&sz=32)
 
-| Actividad                                 | Beneficio de añadir Copilot a E5 | Beneficio adicional de E7 sobre E5 + Copilot |
-| ----------------------------------------- | -------------------------------- | -------------------------------------------- |
-| Email KPI                                 | Alto                             | Bajo                                         |
-| Análisis de datos en Excel                | Alto                             | Bajo                                         |
-| Desarrollo de documentación               | Alto                             | Bajo                                         |
-| Desarrollo de automatizaciones            | Alto                             | Bajo                                         |
-| Análisis de vulnerabilidades              | Medio/alto                       | Condicional                                  |
-| Gestión de accesos e identidades          | Medio                            | Potencialmente alto                          |
-| Desarrollo de agentes de IA               | Alto                             | Condicional                                  |
-| Gobernanza de agentes de IA               | Limitado                         | Alto                                         |
-| Seguridad y control de accesos de agentes | Limitado                         | Alto                                         |
+Microsoft Power Platform+2
 
-Estas valoraciones son preliminares y representan el beneficio potencial, no una medición de productividad real.
 
-## **5. Qué investigaría a continuación**
 
-Ahora que conocemos tu licencia base, me concentraría en cuatro preguntas:
+These licenses are not necessarily cumulative. Their applicability depends on the selected architecture, connectors, execution identity and AI consumption.
 
-- **Power BI Pro:** ¿por qué no está habilitado para tu usuario si ya está incluido en E5?
-- **Corporate pricing:** ¿cuánto costaría realmente añadir Microsoft 365 Copilot a tu E5?
-- **Upgrade pricing:** ¿cuánto costaría migrar tu E5 a E7 bajo el contrato corporativo?
-- **Agent governance:** ¿las funciones adicionales de Agent 365 y Entra Suite aportarían valor a las responsabilidades de tu puesto?
+### **7.5. Consolidated financial scenarios**
 
-## **6. Mi recomendación actualizada**
+| Scenario                                              | Additional monthly cost | Additional annual cost | Assessment                        |
+| ----------------------------------------------------- | ----------------------- | ---------------------- | --------------------------------- |
+| S0 — Maintain existing E5 and conventional automation | €0\*                    | €0\*                   | Baseline                          |
+| S1 — Copilot assigned to an eligible technical user   | €26.00\*\*              | €312.00\*\*            | Low current justification         |
+| S2 — Copilot assigned to the analyst                  | €26.00                  | €312.00                | Strong functional alignment       |
+| S3 — Upgrade analyst to E7                            | €33.79                  | €405.48                | Potential cross-project benefits  |
+| S4 — Introduce a prepaid autonomous AI capacity pack  | €173.30\*\*\*           | €2,079.60\*\*\*        | Future requirements only          |
+| S5 — Allocate Power Automate Process capacity         | €130.00\*\*\*           | €1,560.00\*\*\*        | Conditional technical requirement |
 
-Con la información que acabás de conseguir, mi orden de preferencia sería:
+\\\* Assuming existing automation, storage and execution entitlements are sufficient.
 
-| Prioridad | Alternativa                                 | Justificación                                                                         |
-| --------- | ------------------------------------------- | ------------------------------------------------------------------------------------- |
-| 1         | E5 + Microsoft 365 Copilot para el analista | Responde directamente a las necesidades identificadas.                                |
-| 2         | E7 para el analista                         | Interesante por su pequeño coste diferencial y potencial utilidad en otros proyectos. |
-| 3         | Mantener E5 sin cambios                     | El proyecto sigue siendo técnicamente viable sin IA adicional.                        |
-| 4         | Incorporar IA al aplicativo de Exchange     | No existe actualmente un requerimiento funcional que lo justifique.                   |
+\\\*\* Illustrative cost assuming an eligible technical user with an existing qualifying base subscription. This does not constitute a validated licensing model for Exchange or autonomous AI execution.
 
-La diferencia de **93,48 € anuales** entre E5 + Copilot y E7 es suficientemente pequeña como para investigar seriamente la segunda alternativa.
+\\\*\*\* Reference cost for one capacity allocation, excluding other potentially required components.
 
-Sin embargo, hay una distinción importante: **tener E7 no significa automáticamente que vayas a tener autorización para utilizar todas sus funcionalidades**. Lo que descubrimos con Power BI es precisamente un ejemplo de esto.
+## **8. Cost-Benefit and Return on Investment**
 
-Podrían asignarte E7 y mantener deshabilitadas determinadas capacidades de Copilot Studio, Agent 365 o Entra por políticas corporativas.
+The financial justification for acquiring Copilot for the analyst should consider its potential contribution across multiple internal activities rather than exclusively within the Email KPI project.
 
-Por eso, antes de recomendar E7, verificaría qué funcionalidades efectivamente te permitirían utilizar.
+### **8.1. Potential productivity benefits**
 
-**Limitaciones pendientes del análisis:** conocemos tu licencia base, pero todavía no su SKU exacto (con o sin Teams), el precio negociado por la empresa ni los servicios habilitados. He mantenido los precios públicos franceses con Teams como referencia económica, no como presupuesto definitivo.
+| Activity              | Potential benefit                         | Suggested measurement        |
+| --------------------- | ----------------------------------------- | ---------------------------- |
+| Workflow development  | Reduced development time                  | Hours per workflow           |
+| Troubleshooting       | Faster issue investigation                | Time to resolution           |
+| Data transformation   | Faster query and formula development      | Hours per dataset            |
+| KPI implementation    | Reduced development effort                | Hours per KPI                |
+| Documentation         | Faster preparation of technical documents | Hours per deliverable        |
+| Reporting             | Reduced manual preparation time           | Hours per reporting cycle    |
+| Knowledge transfer    | Improved documentation availability       | Documentation completeness   |
+| Cross-project support | Reuse of AI capabilities                  | Number of supported projects |
 
+### **8.2. Break-even analysis**
+
+The financial break-even point can be estimated by comparing the incremental licensing expenditure with the value of the analyst's time saved.
+
+**Break-even formula:**
+
+\\[ \text{Required hours saved} = \frac{\text{Additional annual license cost}} {\text{Hourly resource cost}} \\]
+
+The following values are illustrative and do not represent actual employee remuneration or organizational resource costs.
+
+| Estimated hourly resource cost | E5 + Copilot: hours saved/month | E7: hours saved/month |
+| ------------------------------ | ------------------------------- | --------------------- |
+| €20/hour                       | 1.30                            | 1.69                  |
+| €30/hour                       | 0.87                            | 1.13                  |
+| €40/hour                       | 0.65                            | 0.84                  |
+| €50/hour                       | 0.52                            | 0.68                  |
+| €60/hour                       | 0.43                            | 0.56                  |
+
+### **Illustrative productivity and ROI model**
+
+Estimated hourly resource cost
+
+**€30/h**
+
+Estimated productive hours saved per month
+
+**2.0 h**
+
+Estimated annual value of time saved
+
+# **€720.00**
+
+**E5 + Copilot**
+
+Annual net productivity value
+
+# **€408.00**
+
+Break-even: 0.87 hours/monthEstimated ROI: 130.8%
+
+**E7 upgrade**
+
+Annual net productivity value
+
+# **€314.52**
+
+Break-even: 1.13 hours/monthEstimated ROI: 77.6%
+
+Illustrative model only. Time saved represents potential productivity capacity, not necessarily direct cash savings. Actual benefits should be measured.
+
+The relatively low incremental cost suggests that even a modest improvement in productivity could justify the investment.
+
+However, no actual time-saving measurements are currently available. A controlled evaluation period would therefore provide a stronger basis for determining the realized return on investment.
+
+## **9. Data Protection, Security and Governance**
+
+As the Email KPI project involves corporate email information, the introduction of AI capabilities must be assessed from a data protection and information security perspective.
+
+### **9.1. Data minimization**
+
+The current project should prioritize the extraction of the minimum information necessary to calculate the validated KPIs.
+
+Where email identifiers and metadata are sufficient, there is no immediate justification for processing:
+
+- Email subject lines.
+- Email body content.
+- Attachments.
+- Additional personal or business-sensitive information unrelated to KPI calculation.
+
+Introducing AI into the extraction process could increase the amount of information processed without necessarily improving the accuracy or usefulness of the current KPIs.
+
+Allocating AI capabilities to the analyst would allow Copilot to work primarily with structured and appropriately authorized datasets rather than directly processing the monitored email content.
+
+### **9.2. Risk assessment**
+
+| Risk                                 | Potential impact                               | Proposed mitigation                             |
+| ------------------------------------ | ---------------------------------------------- | ----------------------------------------------- |
+| Unnecessary email content processing | Increased privacy and confidentiality exposure | Metadata-only extraction by default             |
+| AI-generated calculation errors      | Incorrect KPI results                          | Deterministic calculations and human validation |
+| Excessive data access                | Exposure of sensitive corporate information    | Least-privilege access and permission review    |
+| Uncontrolled AI consumption          | Unexpected operational costs                   | Consumption monitoring and budget controls      |
+| Dependency on analyst account        | Business continuity issues                     | Independent production ownership                |
+| Unauthorized agent deployment        | Security and governance risks                  | Administrative approval and deployment controls |
+| Unavailable licensed features        | Reduced expected productivity benefits         | Validate enabled services before purchase       |
+| Increased solution complexity        | Higher maintenance requirements                | Introduce AI only for validated use cases       |
+
+### **9.3. Auditability and reproducibility**
+
+KPI calculations should remain based on documented business rules, formulas and reproducible transformation processes.
+
+Copilot may assist with their development and interpretation, but should not replace validated calculation logic.
+
+This distinction supports:
+
+- Consistency of results.
+- Traceability of calculations.
+- Reproducibility of historical reports.
+- Validation against business requirements.
+- Internal audit and control activities.
+
+### **9.4. Business continuity**
+
+The production solution should remain operational independently of the analyst's individual account and Copilot subscription.
+
+This is particularly important given the temporary nature of the analyst's current assignment.
+
+Production flow ownership, credentials, permissions, documentation and maintenance responsibilities should be defined before deployment.
+
+The analyst's Copilot license should be considered a development and productivity resource rather than a production infrastructure dependency.
+
+## **10. Cross-Project Applicability**
+
+An additional advantage of allocating Microsoft 365 Copilot to the analyst is its potential use across other internal IT activities.
+
+| Business activity           | E5 + Copilot potential benefit | Additional E7 potential benefit |
+| --------------------------- | ------------------------------ | ------------------------------- |
+| Email KPI development       | High                           | Low                             |
+| Vulnerability data analysis | High                           | Conditional                     |
+| IT asset inventory          | Moderate to high               | Low                             |
+| Software license analysis   | Moderate to high               | Low                             |
+| Access management           | Moderate                       | Potentially high                |
+| Excel automation            | High                           | Low                             |
+| Power Automate development  | High                           | Conditional                     |
+| Business intelligence       | High                           | Low                             |
+| Technical documentation     | High                           | Low                             |
+| Process improvement         | High                           | Low                             |
+| AI agent development        | High                           | Conditional                     |
+| AI agent governance         | Limited                        | High                            |
+| Identity governance         | Limited beyond existing E5     | Potentially high                |
+
+The additional E7 investment may therefore be justified beyond the Email KPI project if advanced agent governance or identity management becomes part of the analyst's authorized responsibilities.
+
+Nevertheless, these capabilities should be evaluated against actual organizational needs and permissions rather than their availability in the subscription package alone.
+
+## **11. Proposed Implementation Roadmap**
+
+**1**
+
+**Phase 1 — Conventional data collection**
+
+Immediate project requirements
+
+Implement email metadata extraction using Exchange and Power Automate. Validate identifiers, data quality, storage requirements, connector requirements and KPI feasibility without introducing AI into the production workflow.
+
+**2**
+
+**Phase 2 — AI-assisted development and analysis**
+
+Proposed additional investment
+
+Allocate Microsoft 365 Copilot capabilities to the analyst. Evaluate their contribution to development, data transformation, analysis, troubleshooting and documentation.
+
+**3**
+
+**Phase 3 — Productivity evaluation**
+
+Measure actual benefits, identify limitations and determine whether the additional licensing investment is justified across the analyst's activities.
+
+**4**
+
+**Phase 4 — AI-enhanced reporting**
+
+Subject to business requirements
+
+Evaluate the introduction of AI-generated reporting, advanced anomaly investigation or conversational access to validated KPIs.
+
+**5**
+
+**Phase 5 — Autonomous agents and governance**
+
+Future consideration
+
+Assess autonomous AI processing, Copilot Studio capacity, Agent 365 and advanced identity governance if justified by organizational requirements.
+
+## **12. Outstanding Validation Points**
+
+The following information should be obtained before a final procurement decision is made.
+
+| ID  | Validation point                                                                     | Responsible area           | Priority |
+| --- | ------------------------------------------------------------------------------------ | -------------------------- | -------- |
+| V01 | Confirm the exact E5 SKU, including Teams configuration                              | Licensing / IT             | High     |
+| V02 | Obtain the corporate price for Microsoft 365 Copilot                                 | Licensing / Procurement    | High     |
+| V03 | Obtain the corporate upgrade price from E5 to E7                                     | Licensing / Procurement    | High     |
+| V04 | Clarify the proposed licensing target associated with Exchange                       | Exchange / IT              | High     |
+| V05 | Confirm the identity and ownership of production flows                               | IT / Power Platform        | High     |
+| V06 | Validate standard and premium connector requirements                                 | Power Platform             | High     |
+| V07 | Confirm existing tenant-level Copilot Studio capacity                                | Licensing / Power Platform | Medium   |
+| V08 | Investigate why Power BI Pro is not currently accessible despite the E5 subscription | Licensing / IT             | Medium   |
+| V09 | Confirm which additional Copilot and E7 services would be enabled for the analyst    | IT / Security              | High     |
+| V10 | Validate data access and AI processing restrictions                                  | Security / Compliance      | High     |
+| V11 | Confirm email correlation feasibility without subject or body content                | Exchange / IT              | High     |
+| V12 | Identify potential additional storage and infrastructure licensing costs             | IT                         | High     |
+| V13 | Identify maintenance responsibilities after the analyst's assignment                 | IT Management              | High     |
+| V14 | Define productivity evaluation criteria                                              | IT Management / Analyst    | Medium   |
+
+## **13. Final Recommendation**
+
+Based on the information currently available, the following recommendations are proposed.
+
+### **Recommendation 1 — AI allocation**
+
+Prioritize the allocation of additional Microsoft 365 Copilot capabilities to the analyst rather than to the Microsoft Exchange data collection process.
+
+The current data extraction requirements do not justify introducing artificial intelligence into the production workflow.
+
+### **Recommendation 2 — Licensing selection**
+
+Consider the following two alternatives for the analyst:
+
+| Alternative                    | Recommended when                                                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Microsoft 365 E5 + Copilot** | The primary objective is to improve productivity, data analysis, development and reporting capabilities.                      |
+| **Microsoft 365 E7**           | The organization also intends to leverage advanced agent governance, identity management or broader AI adoption capabilities. |
+
+Based on public reference pricing, the difference between these alternatives is approximately €94 per year per user.
+
+This relatively small difference makes E7 a relevant alternative, particularly if its additional capabilities can be utilized across multiple internal activities.
+
+### **Recommendation 3 — Production architecture**
+
+Maintain a conventional, deterministic architecture for the Email KPI production environment.
+
+Introduce AI into production processes only when supported by a validated functional requirement and an appropriate security, licensing and cost assessment.
+
+### **Recommendation 4 — Investment evaluation**
+
+Evaluate the effectiveness of the additional AI license through measurable productivity indicators before expanding AI capabilities across the solution.
+
+## **14. Conclusion**
+
+The current assessment indicates that allocating advanced AI capabilities to the analyst would provide greater potential business value than introducing AI directly into the email data extraction process.
+
+Microsoft 365 Copilot could contribute to the development, implementation, maintenance and analysis of the Email KPI solution while also supporting other internal IT activities.
+
+Microsoft 365 E5 with the Copilot add-on represents the most directly aligned option for the identified functional requirements. Microsoft 365 E7 represents a broader strategic alternative, with a relatively limited additional cost but additional governance and identity management capabilities.
+
+The final licensing decision should be based on corporate pricing, enabled functionality, organizational security policies and the potential utilization of the additional E7 components.
+
+At this stage, no additional AI investment within the Microsoft Exchange extraction process is recommended.
+
+## **15. References**
+
+Official Microsoft documentation and pricing information:
+
+| Ref. | Source                                                                                                                                                                          | Subject                               |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| R01  | [Microsoft 365 Enterprise — Plans and Pricing](https://www.microsoft.com/fr-fr/microsoft-365/enterprise/microsoft-365-plans-and-pricing/?utm_source=chatgpt.com)                | Enterprise subscription pricing       |
+| R02  | [Microsoft 365 E7](https://www.microsoft.com/fr-fr/microsoft-365/enterprise/e7?utm_source=chatgpt.com)                                                                          | E7 subscription components            |
+| R03  | [Microsoft 365 Copilot Enterprise Pricing](https://www.microsoft.com/fr-fr/microsoft-365-copilot/pricing/enterprise?utm_source=chatgpt.com)                                     | Copilot add-on pricing                |
+| R04  | [Microsoft 365 E3, E5 and E7 Feature Comparison](https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-license-feature-overview?utm_source=chatgpt.com) | Licensing and feature comparison      |
+| R05  | [Microsoft Copilot Studio Pricing](https://www.microsoft.com/fr-fr/copilot/pricing/copilot-studio?utm_source=chatgpt.com)                                                       | Agent capacity and consumption        |
+| R06  | [Copilot Studio Licensing](https://learn.microsoft.com/en-us/microsoft-copilot-studio/billing-licensing?utm_source=chatgpt.com)                                                 | Agent licensing conditions            |
+| R07  | [Power Automate Pricing](https://www.microsoft.com/fr-fr/power-platform/products/power-automate/pricing?utm_source=chatgpt.com)                                                 | Automation licensing costs            |
+| R08  | [Office 365 Outlook Connector](https://learn.microsoft.com/en-us/connectors/office365/?utm_source=chatgpt.com)                                                                  | Standard connector capabilities       |
+| R09  | [Service Principal Owned Flows](https://learn.microsoft.com/en-us/power-automate/service-principal-support?utm_source=chatgpt.com)                                              | Technical identity and flow ownership |
+| R10  | [Microsoft Agent 365](https://www.microsoft.com/en-us/microsoft-agent-365?utm_source=chatgpt.com)                                                                               | Agent management and governance       |
+| R11  | [Microsoft Partner Center — June 2026 Announcements](https://learn.microsoft.com/fr-fr/partner-center/announcements/2026-june?utm_source=chatgpt.com)                           | European licensing price references   |
+
+## **My observations regarding the report**
+
+I deliberately made several choices when structuring this document:
+
+**First, I separated the allocation decision from the licensing decision.** Whether Copilot should be assigned to the analyst or incorporated into Exchange is a different question from whether the analyst needs E5 plus Copilot or E7.
+
+**Second, I included the existing E5 configuration as a baseline.** This demonstrates that the Email KPI project does not depend on the approval of an additional AI license.
+
+**Third, I included a cost-benefit and break-even assessment.** This gives management an economic argument for the investment rather than simply a list of additional features.
+
+**Fourth, I avoided presenting E7 as indispensable.** Since you would personally benefit from the upgrade, it is particularly important that your assessment remains objective and demonstrates that you have considered less expensive alternatives.
+
+**Finally, the main unresolved limitations are the corporate licensing prices, the exact licensing target associated with Exchange, and the functionality that IT would actually enable for your account.** The financial figures and productivity estimates should therefore be presented as indicative, rather than as an approved budget or demonstrated return on investment.
+
+For the actual management presentation, I would use Sections 1, 6, 7 and 13 as the core of the discussion, keeping the remaining sections as supporting documentation.
