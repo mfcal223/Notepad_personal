@@ -1,0 +1,150 @@
+Data Preparation and Standardization
+
+1. Overview
+The Email KPI project currently uses six Power Query queries organized into two parallel data processing pipelines: one for incoming emails and one for outgoing emails.
+
+Each pipeline consists of three layers: Raw, Processed and Standardized. This architecture separates data ingestion, data preparation and data standardization, improving maintainability, traceability and consistency across the reporting solution.
+
+All downstream queries are created using Power Query references. Consequently, transformations are applied without modifying the preceding queries, and updated source data propagates through the different processing layers during refresh operations.
+2. Raw Data Layer
+Queries: Incoming_Raw and Outgoing_Raw
+Objective
+The Raw layer is responsible for importing the original email metadata from the SharePoint lists populated by Power Automate.
+
+This layer preserves the source data structure and serves as the foundation for all subsequent transformations.
+Columns
+Incoming_Raw	Outgoing_Raw
+ID	ID
+Mailbox	Mailbox
+FromEmail	ToEmail
+ReceivedDate	SendTime
+MessageID	MessageID
+ConversationID	ConversationID
+InternetMessageID	InternetMessageID
+Status	—
+Main characteristics
+- Direct connection to the corresponding SharePoint lists.
+- Original email metadata is preserved.
+- Original email timestamps are retained.
+- No analytical columns or KPI calculations are introduced.
+- Message identifiers are preserved to support future message correlation and traceability.
+During this milestone, the outgoing Power Automate flow and its corresponding SharePoint list were updated to capture the Mailbox attribute. The propagation of this new field to both Outgoing_Raw and Outgoing_Processed was verified.
+
+This attribute is essential to support reporting across multiple shared mailboxes.
+3. Processed Data Layer
+Queries: Incoming_Processed and Outgoing_Processed
+Objective
+The Processed layer prepares the original data for analytical use by deriving temporal attributes and introducing a timestamp data quality check.
+
+Both queries are references to their respective Raw queries and retain all original columns.
+Additional columns
+Incoming_Processed	Outgoing_Processed	Data type	Purpose
+ReceivedDay	SentDay	Date	Daily aggregation
+ReceivedTime	SentTimeOfDay	Time	Time-of-day information
+ReceivedHour	SentHour	Whole Number	Hourly aggregation
+WeekStart	WeekStart	Date	Weekly aggregation
+MonthStart	MonthStart	Date	Monthly aggregation
+Check_Date	Check_Date	Text	Timestamp quality control
+Timestamp transformation logic
+The additional temporal columns are derived directly from the original timestamps:
+Transformation	Power Query function
+Extract date	Date.From()
+Extract time	Time.From()
+Extract hour	Time.Hour()
+Determine the start of the week	Date.StartOfWeek()
+Determine the start of the month	Date.StartOfMonth()
+Monday has been defined as the first day of the week.
+
+The use of week-start and month-start dates enables chronological aggregation across different calendar years without introducing ambiguous week or month identifiers.
+Timestamp validation
+The investigation of the Power Automate flows and imported data confirmed that:
+- Power Automate handles timestamps in UTC.
+- The UTC representations using Z and +00:00 are equivalent.
+- The timestamps imported into Excel reflect local time in the verified test cases.
+- Both original timestamp columns are recognized as Date/Time values.
+- No additional timestamp-format conversion or time-zone adjustment is currently required.
+The Check_Date column classifies timestamps as follows:
+Value	Meaning
+Valid	Timestamp is of the expected Date/Time type
+Missing	Timestamp is null
+Invalid	Timestamp contains an error or has an unexpected data type
+This check validates data availability and type consistency. It does not independently verify the accuracy of the recorded event time.
+Main characteristics
+- Raw data remains unchanged.
+- Temporal attributes are calculated automatically during refresh.
+- Incoming and outgoing data follow equivalent transformation logic.
+- The resulting tables support daily, weekly, monthly and hourly volume analysis.
+4. Standardized Data Layer
+Queries: Incoming_Standardized and Outgoing_Standardized
+Objective
+The Standardized layer harmonizes the structure of the incoming and outgoing datasets in preparation for their future integration into a single analytical table.
+
+Both queries are references to their respective Processed queries.
+Column mapping
+Incoming_Processed	Outgoing_Processed	Standardized column
+ID	ID	SourceRecordID
+Mailbox	Mailbox	Mailbox
+FromEmail	—	FromEmail
+—	ToEmail	ToEmail
+ReceivedDate	SendTime	EventDateTime
+ReceivedDay	SentDay	EventDay
+ReceivedTime	SentTimeOfDay	EventTime
+ReceivedHour	SentHour	EventHour
+WeekStart	WeekStart	WeekStart
+MonthStart	MonthStart	MonthStart
+Check_Date	Check_Date	Check_Date
+MessageID	MessageID	MessageID
+ConversationID	ConversationID	ConversationID
+InternetMessageID	InternetMessageID	InternetMessageID
+Status	—	Excluded
+—	—	Direction
+Standardized schema
+Both Standardized queries contain the same 15 columns.
+Column	Data type	Description
+SourceRecordID	Whole Number	Original source record identifier
+Mailbox	Text	Monitored shared mailbox
+Direction	Text	Incoming or Outgoing email event
+FromEmail	Text	Captured sender email address
+ToEmail	Text	Captured recipient email address
+EventDateTime	Date/Time	Original email event timestamp
+EventDay	Date	Date of the email event
+EventTime	Time	Time of the email event
+EventHour	Whole Number	Hour of the email event
+WeekStart	Date	First day of the corresponding week
+MonthStart	Date	First day of the corresponding month
+Check_Date	Text	Timestamp validation result
+MessageID	Text	Email message identifier
+ConversationID	Text	Email conversation identifier
+InternetMessageID	Text	Internet message identifier
+Standardization rules
+- Equivalent columns are renamed using a common naming convention.
+- A new Direction attribute identifies the origin of each record as Incoming or Outgoing.
+- Unavailable sender or recipient fields are represented by null values.
+- All message identifiers are preserved for future correlation analysis.
+- The Status column is excluded from the Standardized layer but preserved in the preceding Incoming queries.
+- No filtering, deduplication or message correlation is performed at this stage.
+- Both datasets retain the same number of records as their respective Processed queries.
+The Status attribute is currently excluded from analytical use because the business rules defining open and closed conversations have not yet been established.
+
+The Standardized queries are intended to be used as connection-only queries, since their primary purpose is to support downstream data integration rather than provide independent reporting tables.
+5. Query Architecture Summary
+Layer	Responsibility	Main operations
+Raw	Data ingestion	Import and preserve source data
+Processed	Data preparation	Derive temporal attributes and validate timestamps
+Standardized	Schema harmonization	Rename columns, align schemas and identify email direction
+This layered architecture provides several advantages:
+- Separation of responsibilities between processing stages.
+- Preservation of original source data.
+- Improved traceability of transformations.
+- Easier identification and troubleshooting of data quality issues.
+- Consistent analytical treatment of incoming and outgoing emails.
+- Reduced dependency between the reporting solution and the underlying data capture mechanism.
+- Support for reporting across multiple shared mailboxes.
+6. Milestone Outcome
+The initial data preparation and standardization milestone has been completed.
+
+The incoming and outgoing datasets have been prepared with consistent temporal attributes, compatible data types and an identical standardized schema.
+
+An initial PivotTable was also created to validate daily incoming email volumes. Its total record count was successfully reconciled with the Incoming_Processed table.
+
+The datasets are now ready for integration into a unified Email_Activity query using an Append operation. This unified dataset will serve as the foundation for subsequent KPI development, comparative analysis and reporting.
