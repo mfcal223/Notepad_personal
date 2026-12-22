@@ -1,0 +1,214 @@
+Sí, Florencia. Encontré información en la documentación oficial de Microsoft sobre ese error y, además, un caso reportado por otro usuario que presenta prácticamente los mismos síntomas que describís.
+
+Considerando que:
+
+- El Office Script funciona correctamente cuando lo ejecutás desde Excel.
+- El flujo tiene solamente dos nodos: `Manually trigger a flow` y `Run script`.
+- La conexión con Excel aparece como válida.
+- El error se reprodujo cuatro veces durante dos horas.
+
+**No asumiría que el problema está en tu código.** Primero investigaría la integración entre Power Automate y Excel Online (Business).
+
+## **1. ¿Qué dice la documentación oficial sobre el error 502?**
+
+Microsoft documenta el error en dos lugares diferentes.
+
+| Documentación                             | Explicación                                                                                  |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Power Automate — Troubleshoot cloud flows | Los errores 500 y 502 pueden deberse a problemas temporales del servicio.                    |
+| Excel Online (Business) — Common errors   | El error 502 BadGateway puede aparecer cuando el archivo Excel está en modo de solo lectura. |
+
+Fuentes oficiales:
+
+- [Excel Online (Business) — Known issues, limitations and common errors](https://learn.microsoft.com/en-us/connectors/excelonlinebusiness/?utm_source=chatgpt.com).&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+  Microsoft Learn
+
+- [Troubleshoot a cloud flow — Power Automate](https://learn.microsoft.com/en-us/power-automate/fix-flow-failures?utm_source=chatgpt.com).&#x20;
+
+  [image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+  Microsoft Learn
+
+
+
+Es importante distinguir entre que la conexión esté autenticada correctamente y que esa conexión pueda ejecutar la operación específica sobre el archivo. Lo primero no garantiza lo segundo.
+
+## **2. Encontré un reporte del mismo día que tu error**
+
+Esto me parece especialmente interesante.
+
+Ayer, **21 de diciembre de 2026**, otro usuario publicó en la comunidad de Power Automate de Reddit que estaba experimentando exactamente el mismo error al ejecutar `Run script`, incluso después de crear un script sencillo de prueba desde cero.
+
+Otro usuario respondió que consiguió solucionarlo agregando la acción **Get worksheets** inmediatamente antes de ejecutar el script.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://www.reddit.com\&sz=32)
+
+Run Script
+
+
+
+[Error 502 BadGateway — Run Script (21/12/2026)](https://www.reddit.com/r/PowerAutomate/comments/1yq94u5/error_502_badgateway_run_script/?utm_source=chatgpt.com)
+
+Esto no constituye una confirmación oficial de una incidencia de Microsoft, pero la coincidencia temporal es llamativa.
+
+También encontré antecedentes en Microsoft Q&A de mayo y julio de 2026, donde varios usuarios reportaron el mismo comportamiento.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Q&A
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Q&A
+
+
+
+## **3. Posibles causas documentadas**
+
+| Posible causa                               | Observación                                                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Problema temporal del servicio de Microsoft | Compatible con los reportes de ayer.                                                                  |
+| Archivo en modo Read-only                   | Causa documentada oficialmente para el error 502.                                                     |
+| Archivo bloqueado o edición simultánea      | El conector de Excel presenta limitaciones para operaciones concurrentes.                             |
+| Problema con la conexión del conector       | Algunos usuarios lo solucionaron creando una nueva conexión.                                          |
+| Archivo en formato Strict Open XML          | Microsoft confirma que este formato provoca el error BadGateway al ejecutar scripts.                  |
+| Restricciones administrativas               | La empresa puede permitir Office Scripts en Excel, pero restringir su ejecución desde Power Automate. |
+| Timeout o throttling                        | Poco probable considerando la simplicidad de tu script y la frecuencia de tus pruebas.                |
+
+Fuentes: [Platform limits and requirements for Office Scripts](https://learn.microsoft.com/en-us/office/dev/scripts/testing/platform-limits?utm_source=chatgpt.com) y [Manage Office Scripts settings](https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-office-scripts-settings?utm_source=chatgpt.com).&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn+2
+
+
+
+Respecto a tu licencia, teniendo Microsoft 365 E5, en principio cumplís con el requisito de licenciamiento empresarial. Eso no descarta que existan políticas corporativas adicionales.
+
+## **4. Pruebas que realizaría hoy, en este orden**
+
+### **Prueba 1 — Agregar Get worksheets**
+
+Probaría primero la solución reportada ayer, ya que requiere una modificación mínima de tu flujo.
+
+Manually trigger a flow
+
+Power Automate
+
+Nueva acción
+
+**Get worksheets**
+
+Excel Online (Business)
+
+**Run script**
+
+Excel Online (Business)
+
+En ambos nodos de Excel, seleccioná el mismo archivo.
+
+Esta prueba tiene un valor adicional: si `Get worksheets` funciona y `Run script` falla, habrás demostrado que el conector puede acceder al archivo y que el problema se manifiesta específicamente durante la ejecución del script.
+
+### **Prueba 2 — Utilizar un Excel completamente nuevo**
+
+Creá un archivo `PA_Test.xlsx`, sin queries, tablas, fórmulas ni datos, con una única hoja llamada `Test`.
+
+Creá un Office Script como este:
+
+```
+function main(workbook: ExcelScript.Workbook) {
+    const sheet = workbook.getWorksheet("Test");
+
+    sheet.getRange("A1").setValue("Power Automate test");
+    sheet.getRange("A2").setValue("Success");
+}
+```
+
+Utilizo aquí una referencia explícita al nombre de la hoja porque Microsoft recomienda evitar referencias dependientes del estado de la interfaz, como `getActiveWorksheet()`, al ejecutar scripts desde Power Automate.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn
+
+
+
+Guardá el archivo, cerralo y ejecutá el flujo.
+
+Si funciona con este Excel, podremos investigar las características particulares de tu archivo de KPIs.
+
+### **Prueba 3 — Crear una nueva conexión**
+
+En Microsoft Q&A, un usuario reportó haber solucionado el error recreando la conexión de Excel. Otros usuarios obtuvieron resultados similares, aunque no siempre permanentes.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Q&A
+
+
+
+- Entrá en **Connections** desde Power Automate.
+- Creá una nueva conexión de **Excel Online (Business)**.
+- Asociá esa nueva conexión a tu flujo de testing.
+- Volvé a seleccionar el archivo y el script.
+- Ejecutá el flujo.
+
+No eliminaría la conexión anterior si está siendo utilizada por otros flujos.
+
+### **Prueba 4 — Consultar con el administrador de Microsoft 365**
+
+Si las pruebas anteriores fallan, pediría a tu compañero de IT que verifique dos cosas:
+
+- **Service Health:** si hubo alguna incidencia relacionada con Excel Online, Office Scripts o Power Automate el 21 de diciembre.
+- **Microsoft 365 Cloud Policy:** si tu usuario tiene permitido ejecutar Office Scripts mediante Power Automate.
+
+Microsoft distingue expresamente entre el permiso para ejecutar scripts en Excel y el permiso para ejecutarlos mediante Power Automate.
+
+## **5. Necesitaría ver el error completo**
+
+Más allá del mensaje visual de Bad Gateway, Power Automate registra información adicional que puede resultar muy útil para identificar la causa.
+
+Buscá en:
+
+**My flows → Tu flujo → Run history → Ejecución fallida → Run script → Outputs → Show raw outputs**
+
+Me interesaría ver, si están disponibles, los siguientes campos:
+
+- `statusCode`
+- `error.code`
+- `error.message`
+- `x-ms-datasourceerror`
+- `logs`
+- La duración de la acción fallida.
+
+No hace falta que compartas identificadores corporativos, tokens, nombres internos ni rutas de SharePoint.
+
+## **6. Implicaciones para nuestro proyecto Email KPI**
+
+Por ahora, registraría esto como un bloqueo técnico dentro de la fase de investigación, no como una imposibilidad de implementar la arquitectura.
+
+**Proof of Concept — Office Scripts Integration**
+
+Blocked
+
+Office Script standalone execution
+
+Passed
+
+Excel connector authentication
+
+Passed
+
+Script execution via Power Automate
+
+Failed — HTTP 502
+
+Root cause identification
+
+Pending
+
+Incluso si conseguimos resolver el error 502, quedará pendiente comprobar la automatización de la actualización de Power Query, dadas las limitaciones de Office Scripts que discutimos ayer. Son dos problemas técnicos independientes.
+
+**Empezaría por agregar&#x20;**`Get worksheets`**&#x20;al flujo.** Dada la coincidencia con el reporte de ayer, merece la pena probarlo antes de dedicar más tiempo a modificar el script o investigar los permisos.

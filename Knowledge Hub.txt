@@ -1,19 +1,82 @@
-Welcome to the Team Knowledge Hub
+Etapa 3 — Project & Activity Register
 
-The Team Knowledge Hub is a central access point for project information, operational documentation, technical resources and knowledge sharing.
+Vamos a subdividirla en cinco pasos:
+ID	Tarea
+KH-03.1	Diseño del modelo de información
+KH-03.2	Creación de la SharePoint List
+KH-03.3	Configuración de columnas y formulario
+KH-03.4	Creación de vistas y filtros
+KH-03.5	Registro de proyectos piloto y validación
 
-Its purpose is to improve collaboration, information accessibility and operational continuity within the team.
+KH-03.1 — Diseño del modelo de información
+A. ¿Qué representa un registro?
+Lo primero que necesitamos definir es qué constituye una fila de nuestra lista.
 
-The Knowledge Hub aims to:
+No quiero que el registro se convierta en una lista de cientos de pequeñas tareas. Para eso existen otras herramientas.
 
-Provide visibility of ongoing projects and recurring activities.
+Cada registro representará una unidad de trabajo con identidad propia, que necesita ser conocida, documentada y potencialmente transferida a otra persona.
 
-Facilitate access to relevant documents, tools and resources.
+Propongo distinguir inicialmente cuatro tipos:
+Activity Type	Definición	Ejemplo
+Project	Iniciativa con un objetivo y un resultado esperado	Email KPI Monitoring
+Recurring Activity	Actividad que se realiza periódicamente	Monthly Vulnerability Review
+Maintenance	Mantenimiento de un recurso o sistema existente	Power Automate Flow Maintenance
+Investigation	Análisis de una problemática o posible solución	Copilot Licensing Assessment
 
-Standardize project and operational documentation.
+Por ejemplo, tu análisis comparativo de licencias de Copilot podría entrar como Investigation, mientras que el desarrollo del sistema de KPI de emails sería un Project.
 
-Reduce dependency on individual team members.
+Y el propio IT Team Knowledge Hub será uno de los primeros proyectos registrados en nuestra lista.
 
-Support knowledge transfer, onboarding and handover processes.
+De esta manera, utilizaremos nuestro propio sistema para documentar su desarrollo.
 
-All team members are encouraged to contribute to the Knowledge Hub and keep the information related to their activities up to date.
+Si lo pensamos desde el punto de vista de bases de datos, estamos estableciendo relaciones one-to-many (1:N).
+
+Un proyecto puede tener múltiples documentos, enlaces, procedimientos y páginas de conocimiento.
+
+SharePoint permite establecer relaciones entre listas y bibliotecas mediante columnas de tipo Lookup, siempre que estén dentro del mismo sitio. Para las páginas, definiremos posteriormente cómo mantener esa relación mediante metadatos o enlaces.
+
+C. Diccionario de datos — Data Dictionary
+Antes de crear las columnas, vamos a definir un pequeño Data Dictionary.
+
+Este será también parte de nuestra documentación técnica del Knowledge Hub.
+
+Dividiremos las columnas en cinco grupos funcionales.
+Grupo 1 — Identification
+Column name	Data type	Required
+ID	System generated	Auto
+Title	Single line of text	Yes
+Description	Multiple lines of text	Yes
+ActivityType	Choice	Yes
+Category	Choice	Yes
+
+Grupo 2 — Ownership
+Column name	Data type	Required
+AssignedTo	Person	Yes
+BusinessOwner	Person	No
+BackupOwner	Person	No
+
+Grupo 3 — Lifecycle
+Column name	Data type	Required
+Status	Choice	Yes
+Priority	Choice	Yes
+StartDate	Date	No
+TargetDate	Date	No
+NextSteps	Multiple lines of text	No
+
+Grupo 4 — Knowledge & Resources
+Column name	Data type	Required
+MainRepository	Hyperlink	No
+KnowledgePage	Hyperlink	No
+DocumentationStatus	Choice	Yes
+LastReviewed	Date	No
+
+Grupo 5 — Operational Continuity
+Column name	Data type	Required
+HandoverRequired	Yes/No	Yes
+HandoverStatus	Choice	Yes
+HandoverDate	Date	No
+ContinuityNotes	Multiple lines of text	No
+
+En total, tenemos 21 campos propuestos, incluyendo el identificador generado automáticamente por SharePoint.
+
+No todos tendrán que completarse al registrar una iniciativa nueva. Quiero que el registro inicial sea sencillo y que la información pueda completarse progresivamente.
