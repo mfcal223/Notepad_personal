@@ -1,440 +1,464 @@
-otros controles a incluir en sheet data quality
-
-- Missing Message IDs.
-- Missing Conversation IDs.
-- Missing sender or recipient.
-- Invalid timestamps: no solamente ausentes, sino imposibles de interpretar como fechas.
-- Data freshness: cuándo se actualizaron por última vez los datos de Excel.
-- Capture completeness: comprobar mediante pruebas controladas que los flujos efectivamente registran todos los mensajes que deberían registrar.
-
-La automatización: una consideración importante
-Yo separaría lo que necesitás automatizar en cuatro problemas diferentes.
-A. Data Collection
-Exchange → SharePointImplementado mediante los dos flujos de Power Automate.
-
-
-B. Data Refresh
-SharePoint → ExcelConexión implementada. Pendiente definir cómo se ejecutará automáticamente la actualización.
-
-
-C. Data Transformation
-Raw Data → Processed DataConversión de timestamps, generación de campos derivados, filtros y controles de calidad.
-
-
-D. KPI Calculation & Reporting
-Processed Data → KPIsActualización de indicadores, tablas y futuros gráficos.
-
-
-
-No necesariamente necesitás Power Automate y Office Scripts para resolver los cuatro problemas.
-
-
-Power Query
-Para la transformación de los datos, particularmente la conversión de timestamps ISO, yo intentaría utilizar el mismo Power Query que ya estás utilizando para importar la información.
-
-Podrías conservar el timestamp original y generar las siguientes columnas derivadas:
-Columna	Ejemplo
-OriginalTimestamp	2026-12-21T09:32:15Z
-LocalDateTime	2026-12-21 10:32:15
-ReportingDate	2026-12-21
-WeekStart	2026-12-21
-ReportingMonth	2026-12
-IsInReportingPeriod	TRUE
-Así, cada vez que se actualice la query, los nuevos registros pasarán por las mismas transformaciones sin intervención manual.
-
-Prestá especial atención a la zona horaria y al cambio de horario de verano e invierno en Luxemburgo. No utilizaría simplemente un desplazamiento fijo de UTC+1.
-Office Scripts y Power Automate
-Estuve verificando la documentación de Microsoft porque hay una limitación técnica que podría afectar considerablemente tu proyecto.
-
-Office Scripts ejecutado desde Power Automate no puede actualizar la mayoría de las conexiones de datos de Excel. En ese contexto, refreshAllDataConnections() solo actualiza conexiones cuyo origen es Power BI. Incluso ciertos métodos de actualización de tablas dinámicas pueden finalizar sin errores, pero sin realizar ninguna actualización. 
-Microsoft Learn
-
-
-Por eso, antes de invertir tiempo desarrollando scripts, haría una prueba de concepto muy pequeña para verificar que la estrategia de actualización funciona realmente en vuestro entorno empresarial.
-
-Office Scripts podría ser útil para otras operaciones, pero Power Query está específicamente diseñado para la importación, combinación y transformación de datos.
-
-
-OTROS TESTS
-datos de testing
-Me parece excelente que hayas creado los 30 registros de Incoming y los 20 de Outgoing.
-
-Ahora intentaría que esos registros no fueran simplemente aleatorios, sino que representaran casos de prueba específicos.
-Test case	Escenario
-TC-01	Correo entrante sin respuesta.
-TC-02	Correo entrante con una respuesta.
-TC-03	Conversación con múltiples mensajes entrantes y salientes.
-TC-04	Message ID duplicado.
-TC-05	Timestamp ausente.
-TC-06	Mensaje anterior al reporting start date.
-TC-07	Correo recibido antes de medianoche y respondido al día siguiente.
-TC-08	Correo saliente que no responde a ningún correo entrante.
-TC-09	Correo en el límite exacto del inicio del reporting.
-TC-10	Correo durante un cambio de horario estacional.
-
-Roadmap que te propondría a partir de ahora
-01
-
-Data Collection & Storage
-Implementado
-
-Flujos de captura, listas de SharePoint e identificadores.
-
-02
-
-Data Quality & Configuration
-Avanzado
-
-Parámetros de reporting y controles de integridad.
-
-03
-
-Data Transformation
-En progreso
-
-Normalización de fechas, campos derivados y lógica reutilizable.
-
-04
-
-Refresh Automation
-En investigación
-
-Validar mecanismos de actualización automática compatibles con el entorno.
-
-05
-
-Volume KPIs
-Prototipo
-
-Volumen total, diario, semanal y mensual.
-
-06
-
-Conversation & Response Analysis
-Pendiente
-
-Trazabilidad, asociación de respuestas y tiempos de respuesta.
-
-07
-
-Reporting & Visualization
-Pendiente
-
-Dashboard e indicadores validados por los stakeholders.
-
-08
-
-Deployment & Knowledge Transfer
-Parcialmente iniciado
-
-Documentación, responsables, permisos, monitoreo y mantenimiento.
-
-
-En el último punto, asegurate de que los flujos, las conexiones y los eventuales scripts no dependan exclusivamente de tu cuenta corporativa. Esto deberá coordinarse con el equipo de IT antes de que finalice tu internship.
-
-
-
-
-=====================
-
-
-comprobacion formato horario de receivedDate
-
-¡Perfecto! La prueba nos dio exactamente la información que necesitábamos.
-
-## **1. Resultado de la verificación**
-
-| Fuente           | Fecha y hora               | Zona horaria |
-| ---------------- | -------------------------- | ------------ |
-| Outlook          | 21/12/2026 12:21           | Local        |
-| PA — Compose     | 21/12/2026 11:20:54 +00:00 | UTC          |
-| PA — Create item | 21/12/2026 11:20:54Z       | UTC          |
-| SharePoint List  | 21/12/2026 12:20           | Local        |
-| Excel            | 21/12/2026 12:20           | Local        |
-
-**Power Automate**
-
-# **11:20:54**
-
-UTC
-
-Conversión UTC+1
-
-**SharePoint / Excel**
-
-# **12:20:54**
-
-Hora local de Luxemburgo — CET
-
-Las notaciones `+00:00` y `Z` son equivalentes: ambas indican UTC.
-
-La pequeña diferencia entre las horas mostradas por Outlook y SharePoint puede deberse al redondeo o a cómo se muestran los minutos.
-
-## **2. ¿Necesitamos realizar una conversión adicional?**
-
-**En principio, no.** Los valores que llegan a tu hoja de Excel ya corresponden a la hora local de Luxemburgo para el registro que probaste.
-
-Solo falta una última comprobación: abrir el **Power Query Editor** y verificar que allí también aparezca `12:20`, y no `11:20`.
-
-Esto nos permitirá distinguir si la conversión ocurre durante la importación o al cargar los datos en Excel.
-
-Si en el editor también aparece la hora local, podemos mantener las fórmulas que definimos anteriormente:
-
-| Columna        | Fórmula M                                     | Tipo         |
-| -------------- | --------------------------------------------- | ------------ |
-| `ReceivedDay`  | `Date.From([ReceivedDate])`                   | Date         |
-| `ReceivedTime` | `Time.From([ReceivedDate])`                   | Time         |
-| `ReceivedHour` | `Time.Hour([ReceivedDate])`                   | Whole Number |
-| `WeekStart`    | `Date.StartOfWeek([ReceivedDay], Day.Monday)` | Date         |
-| `MonthStart`   | `Date.StartOfMonth([ReceivedDay])`            | Date         |
-
-Y aplicar la misma lógica a Outgoing.
-
-## **3. Una consideración para más adelante**
-
-La prueba confirma el comportamiento actual, pero todavía no demuestra que la conversión sea consistente durante el horario de verano o cuando automatizamos la actualización desde la nube.
-
-Además, para los futuros KPIs de tiempo de respuesta, me gustaría que conserváramos el timestamp UTC original, ya que el tipo `Date/Time` no contiene información sobre la zona horaria.
-
-Por ahora, no modificaría los flujos existentes.
-
-## **4. Estado de esta etapa**
-
-- Verificación del timestamp capturado por Power Automate.
-- Confirmación del formato UTC.
-- Verificación de la hora mostrada en SharePoint.
-- Verificación de la hora disponible en Excel.
-- Confirmación de la hora dentro del Power Query Editor.
-- Validación del comportamiento durante el horario de verano y la actualización automatizada.
-
-Guardaría también los resultados de esta prueba en tu documentación, bajo una sección llamada **Timestamp and Time Zone Validation**. Es una comprobación importante de la integridad de los datos.
-
-Perfecto. Entonces, para este registro, queda confirmado que Power Query está recibiendo o mostrando la hora local de Luxemburgo, por lo que no necesitamos agregar una conversión horaria adicional en la query actual.
-
-Sin embargo, hay un detalle que me llama la atención y que deberíamos investigar:
-Fuente	Hora
-Power Automate — Compose	11:20:54 UTC
-Power Automate — Create item	11:20:54 UTC
-Hora local esperada	12:20:54
-Power Query Editor	12:20:00
-Parecería que estamos perdiendo la precisión de los segundos en algún punto del proceso.
-
-Esto no afecta los KPIs de volumen por hora, día, semana o mes, pero sí podría afectar los futuros cálculos de tiempo de respuesta.
-1. Comprobemos si los segundos realmente se perdieron
-En tu query de procesamiento, agregá temporalmente una Custom Column llamada Seconds_Test:
-Time.Second([ReceivedDate])
-
-
-Esta función extrae el componente de segundos del valor Date/Time. 
-
-Microsoft Learn
-
-- Si devuelve 54, es un problema de visualización.
-- Si devuelve 0, el dato que estamos procesando realmente carece de esos segundos.
-Si devuelve 0, revisaría los Outputs de Create item en Power Automate o utilizaría un flujo de prueba con la acción Get item para consultar ese registro de SharePoint y determinar dónde se pierde la precisión.
-
-No modificaría todavía los flujos de captura.
-2. Estado actual de nuestra transformación
-Columna	Tipo	Estado
-ReceivedDate	Date/Time	Hora local verificada
-ReceivedDay	Date	Fórmula definida
-ReceivedTime	Time	Fórmula definida
-ReceivedHour	Whole Number	Fórmula definida
-WeekStart	Date	Fórmula definida
-MonthStart	Date	Fórmula definida
-Check Date	Text	Fórmula definida
-Precisión de segundos	—	Por verificar
-Podemos seguir avanzando con los KPIs de volumen sin que esto constituya un bloqueo.
-
-Dejaría documentadas dos verificaciones pendientes para más adelante: la precisión de los segundos y el comportamiento de la conversión horaria durante el verano y las actualizaciones automatizadas.
-
-NO HE HECHO LA COMPROBACION DE SEGUNDOS. NO ES ALGO QUE SE NECESITE EN ESTE MOMENTO. CON LLEGAR A DISTINGUIR POR MINUTOS ES MAS QUE SUFICIENTE.
-
-Me he dado cuenta que en las hojas del excel de TEST los valores de ReceivedDate estan en otro formato que la misma columna en las hojas RAW originales
-
-No necesariamente Copilot alucinó, pero sí podría haber confundido **el formato de representación de una fecha con el tipo de dato que está utilizando Excel**.
-
-Y me parece muy bien tu decisión respecto a los segundos: dejamos documentada esa limitación y seguimos adelante. No necesitamos precisión de segundos para los KPIs que estamos desarrollando ahora.
-
-## **1. La diferencia entre los datos RAW y los datos TEST**
-
-Actualmente tenés algo así:
-
-| Característica | RAW                                    | TEST                              |
-| -------------- | -------------------------------------- | --------------------------------- |
-| Ejemplo        | `12/21/2026 12:20:00 PM`               | `2026-12-21T14:10:00`             |
-| Representación | Formato de fecha y hora estadounidense | Formato ISO 8601 sin zona horaria |
-| Tipo de dato   | Date/Time en Power Query               | Todavía por confirmar             |
-
-Ambos formatos pueden representar una fecha y una hora perfectamente válidas.
-
-El problema aparece si uno está almacenado como una fecha real y el otro como texto.
-
-## **2. Hagamos una comprobación muy sencilla**
-
-En ambas hojas de Excel, RAW y TEST, aplicá la función:
-
-```
-=ISNUMBER([@ReceivedDate])
-```
-
-Si no estás dentro de una tabla estructurada, utilizá la referencia de la celda correspondiente.
-
-Excel almacena internamente las fechas como valores numéricos. El formato de celda determina cómo se presentan visualmente.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://support.microsoft.com\&sz=32)
-
-Microsoft Support+1
-
-
-
-| Resultado RAW | Resultado TEST | Interpretación                                                                            |
-| ------------- | -------------- | ----------------------------------------------------------------------------------------- |
-| TRUE          | TRUE           | Ambas columnas contienen valores numéricos; probablemente solo difiere su formato visual. |
-| TRUE          | FALSE          | RAW contiene fechas numéricas y TEST probablemente contiene texto.                        |
-
-Sospecho que nos encontraremos con el segundo escenario, especialmente porque necesitaste crear `ReceivedDate_Excel` durante tus pruebas iniciales.
-
-## **3. ¿Necesitamos modificar la query que importa los datos?**
-
-**No.** Nuestra query de importación está haciendo correctamente su trabajo.
-
-El problema, si se confirma, está en cómo se generaron los datos de testing.
-
-Idealmente, los datos sintéticos deberían reproducir no solamente los nombres de las columnas originales, sino también sus tipos de datos.
-
-| Característica            | RAW                     | TEST                    |
-| ------------------------- | ----------------------- | ----------------------- |
-| Nombres de columnas       | Idénticos               | Idénticos               |
-| Tipos de datos            | Date/Time               | Date/Time               |
-| Zona horaria de reporting | Local                   | Local                   |
-| Granularidad              | Un registro por mensaje | Un registro por mensaje |
-
-El formato visual puede ser diferente sin que esto afecte los cálculos.
-
-## **4. ¿Cómo corregiría los datos de TEST?**
-
-Tenemos dos posibilidades:
-
-- **Opción A:** aprovechar la columna `ReceivedDate_Excel` que ya creaste, siempre que conserve tanto la fecha como la hora, y utilizar sus valores para normalizar una copia de tu dataset de testing.
-- **Opción B:** importar también las tablas de TEST mediante Power Query y convertir allí los timestamps de texto a Date/Time con la siguiente fórmula:
-
-```
-DateTime.FromText([ReceivedDate])
-```
-
-Esta función convierte una representación textual en un valor Date/Time.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
-
-Microsoft Learn
-
-
-
-Para nuestro proyecto, me gusta más la opción B si posteriormente queremos someter los datos sintéticos al mismo proceso de transformación que los datos reales.
-
-## **5. Una aclaración respecto a UTC**
-
-Hay una diferencia entre estos tres timestamps:
-
-| Timestamp                   | Interpretación                        |
-| --------------------------- | ------------------------------------- |
-| `2026-12-21T14:10:00Z`      | 14:10 UTC                             |
-| `2026-12-21T14:10:00+01:00` | 14:10 con desplazamiento UTC+1        |
-| `2026-12-21T14:10:00`       | 14:10 sin información de zona horaria |
-
-Copilot generó el tercer formato. No podemos saber solamente a partir de ese texto si pretendía representar UTC o la hora local.
-
-Como son datos inventados, podemos definir que representan la hora local de Luxemburgo.
-
-**Mi recomendación es adaptar los datos de testing a los datos reales, y no modificar la importación de los datos reales para adaptarla a los de testing.**
-
-Primero realizaría la comprobación con `ISNUMBER()` en ambas hojas. Eso nos permitirá confirmar qué está sucediendo antes de hacer cualquier cambio.
-
-la comprobacion dice que en los datos RAW (originales) es TRUE , pero en la hoja TEST es sFALSE
-
-entonces haria falta para los valores RAW crear esta otra columna ?
-
-No, no hace falta crear la columna ReceivedDate_Excel para los datos RAW.
-
-Tu comprobación confirma lo que sospechábamos:
-
-Característica
-	
-
-RAW
-	
-
-TEST
-
-ISNUMBER(ReceivedDate)
-	
-
-TRUE
-	
-
-FALSE
-
-Tipo de dato
-	
-
-Fecha y hora numérica
-	
-
-Texto
-
-Requiere conversión
-	
-
-No
-	
-
-Sí
-
-La columna ReceivedDate_Excel solucionaba un problema exclusivo de los datos sintéticos, que no existe en los datos reales.
-Estructura que mantendría
-
-En las queries de procesamiento de los datos reales:
-
-Columna
-	
-
-Fórmula Power Query M
-
-ReceivedDate
-	
-
-Columna original, sin modificar
-
-ReceivedDay
-	
-
+Retomemos la estructura que definimos esta mañana, incorporando las conclusiones de las verificaciones que hicimos sobre los timestamps.
+1. Estructura de las queries
+Actualmente tenemos cuatro queries:
+Incoming_Raw
+Datos originales
+
+Outgoing_Raw
+Datos originales
+
+Incoming_Processed
+Transformaciones para KPIModificar aquí
+
+
+Outgoing_Processed
+Transformaciones para KPIModificar aquí
+
+
+
+
+Las queries RAW permanecerán sin modificaciones. Todas las columnas destinadas al análisis se crearán en las queries de referencia.
+
+Recordemos que, después de nuestras comprobaciones:
+- ReceivedDate contiene un valor de fecha y hora válido en los datos RAW.
+- El timestamp importado refleja la hora local de Luxemburgo en los casos que verificamos.
+- No necesitamos crear ReceivedDate_Excel.
+- No necesitamos aplicar otra conversión de zona horaria.
+- Las nuevas columnas tienen una finalidad analítica, no correctiva.
+
+
+2. Columnas que vamos a crear
+Empezaremos con Incoming_Processed.
+Columna	Data Type	Finalidad
+ReceivedDay	Date	Volumen diario de emails
+ReceivedTime	Time	Hora exacta de recepción
+ReceivedHour	Whole Number	Distribución horaria y picos de actividad
+WeekStart	Date	Volumen semanal
+MonthStart	Date	Volumen mensual
+Check Date	Text	Control de calidad del timestamp (opcional)
+
+Modificar Incoming_Processed
+Paso 1 — Abrir Power Query
+1. En Excel, ir a Data → Queries & Connections.
+2. Hacer clic derecho sobre Incoming_Processed.
+3. Seleccionar Edit.
+4. Verificar que la columna ReceivedDate tenga el tipo de dato Date/Time.
+Si ya tiene ese tipo de dato, no hace falta realizar ninguna transformación adicional sobre ella.
+Paso 2 — Crear ReceivedDay
+Esta columna contendrá únicamente la fecha, sin la hora.
+1. Ir a la pestaña Add Column.
+2. Seleccionar Custom Column.
+3. En New column name, escribir ReceivedDay.
+4. En Custom column formula, introducir:
 Date.From([ReceivedDate])
 
-ReceivedTime
-	
 
+5. Presionar OK.
+6. Seleccionar el tipo de dato Date en el encabezado de la nueva columna.
+En Power Query Desktop, el tipo de dato de una Custom Column se puede definir después de crearla. 
+Microsoft Learn+1
+
+Resultado esperadoReceivedDate	ReceivedDay
+22/12/2026 14:10:35	22/12/2026
+Paso 3 — Crear ReceivedTime
+Repetir el procedimiento: Add Column → Custom Column.
+
+Column name: ReceivedTime
+
+Formula:
 Time.From([ReceivedDate])
 
-ReceivedHour
-	
 
+Data Type: Time.
+
+La función extrae el componente horario del timestamp. 
+Microsoft Learn
+
+ReceivedDate	ReceivedTime
+22/12/2026 14:10:35	14:10:35
+Paso 4 — Crear ReceivedHour
+Esta columna será especialmente útil para analizar los horarios de mayor actividad de las casillas de correo.
+
+Column name: ReceivedHour
+
+Formula:
 Time.Hour([ReceivedDate])
 
-WeekStart
-	
 
+Data Type: Whole Number.
+
+Obtendremos un número entero entre 0 y 23. 
+Microsoft Learn
+
+ReceivedDate	ReceivedHour
+22/12/2026 08:15:00	8
+22/12/2026 14:10:35	14
+22/12/2026 14:55:12	14
+22/12/2026 18:20:00	18
+Esto nos permitirá construir gráficos
+
+Paso 5 — Crear WeekStart
+Column name: WeekStart
+
+Formula:
 Date.StartOfWeek([ReceivedDay], Day.Monday)
 
-MonthStart
-	
 
+Data Type: Date.
+
+Aquí utilizaremos la columna ReceivedDay que acabamos de crear y estableceremos el lunes como primer día de la semana. 
+Microsoft Learn
+
+ReceivedDay	WeekStart
+21/12/2026 (lunes)	21/12/2026
+22/12/2026 (martes)	21/12/2026
+25/12/2026 (viernes)	21/12/2026
+28/12/2026 (lunes)	28/12/2026
+Prefiero utilizar la fecha de inicio de la semana en lugar de su número, porque así evitamos ambigüedades cuando analicemos datos correspondientes a diferentes años.
+Paso 6 — Crear MonthStart
+Column name: MonthStart
+
+Formula:
 Date.StartOfMonth([ReceivedDay])
 
-Y mantendría también Check Date como control de calidad.
 
-Para los datos de TEST, corregiría la columna ReceivedDate en una copia de la tabla, de manera que contenga fechas y horas numéricas, igual que RAW.
+Data Type: Date.
 
-Así podremos aplicar exactamente las mismas transformaciones y cálculos a los datos reales y a los ficticios, sin mantener dos lógicas diferentes.
+La función devuelve el primer día del mes correspondiente. 
+Microsoft Learn
 
-No modifiquemos una importación que funciona correctamente para compensar un defecto de nuestros datos de prueba.
+ReceivedDay	MonthStart
+05/12/2026	01/12/2026
+22/12/2026	01/12/2026
+04/01/2027	01/01/2027
+De esta manera podremos agrupar los emails por mes y por año, manteniendo el orden cronológico correcto.
+Paso 7 — Crear Check Date (opcional)
+Esta columna no participa directamente en el cálculo de los KPI. Su finalidad es el control de calidad de los datos.
+
+Column name: Check Date
+
+Formula:
+let
+    Check = try [ReceivedDate]
+in
+    if Check[HasError] then "Invalid"
+    else if Check[Value] = null then "Missing"
+    else if Value.Is(Check[Value], type datetime) then "Valid"
+    else "Invalid"
+
+
+Data Type: Text.
+Resultado	Significado
+Valid	Valor de tipo Date/Time
+Missing	Timestamp ausente
+Invalid	Error o tipo de dato incorrecto
+Este control verifica el tipo de dato, no que la hora registrada sea correcta ni que corresponda a la zona horaria esperada.
+4. Modificar Outgoing_Processed
+El procedimiento será exactamente el mismo, pero utilizando el timestamp de envío del correo.
+
+Suponiendo que la columna correspondiente se llame SentDate, tendremos:
+New column name	Power Query M formula	Data Type
+SentDay	Date.From([SentDate])	Date
+SentTime	Time.From([SentDate])	Time
+SentHour	Time.Hour([SentDate])	Whole Number
+WeekStart	Date.StartOfWeek([SentDay], Day.Monday)	Date
+MonthStart	Date.StartOfMonth([SentDay])	Date
+Check-Date 	igual al de incoming
+Utilizo SentDate como nombre provisional, porque todavía debemos confirmar el nombre definitivo y el origen de ese campo en el flujo de correos salientes. No utilizaría el antiguo Response Date sin validarlo previamente.
+5. Resultado esperado en Incoming_Processed
+Ejemplo de estructura finalReceivedDate	ReceivedDay	ReceivedTime	ReceivedHour	WeekStart	MonthStart
+22/12/26 14:10:35	22/12/26	14:10:35	14	21/12/26	01/12/26
+22/12/26 15:20:00	22/12/26	15:20:00	15	21/12/26	01/12/26
+23/12/26 09:45:00	23/12/26	09:45:00	9	21/12/26	01/12/26
+Una vez creadas las columnas, seleccionar Home → Close & Load. Las transformaciones volverán a ejecutarse automáticamente cada vez que se actualice la query.
+
+
+
+esta etapa ya esta completada . tenemos dos fuentes de datos procesadas, con timestamps validados y con una estructura que permite realizar agregaciones temporales.
+
+Dónde estamos dentro del proyecto
+Data Collection
+Exchange → Power Automate → SharePoint → Excel
+Completado
+
+Data Preparation
+Queries de referencia, validación de timestamps y columnas temporales
+Completado
+
+Exploratory Data Analysis
+Primeras tablas dinámicas y validación de resultados
+Siguiente etapa
+
+Data Integration
+Unificación del modelo de correos entrantes y salientes
+Pendiente
+
+KPI & Reporting
+Indicadores, dashboards y reporting periódico
+Pendiente
+
+
+¿Qué indicadores podemos obtener con los datos actuales?
+Sin crear ninguna columna adicional, ya podemos analizar:
+Indicador	Columna utilizada	Disponible
+Total de correos entrantes	ReceivedDate	Sí
+Total de correos salientes	SendTime	Sí
+Volumen diario	ReceivedDay / SentDay	Sí
+Volumen semanal	WeekStart	Sí
+Volumen mensual	MonthStart	Sí
+Distribución horaria	ReceivedHour / SentHour	Sí
+Volumen por casilla	Mailbox	Sí, si está registrada
+Distribución por remitente	SenderEmail	Sí, si está registrado
+Distribución por destinatario	RecipientEmail	Si está correctamente registrado
+
+
+En cambio, otros indicadores requerirán más procesamiento y validación:
+Indicador	Requisito adicional
+Correos internos vs. externos	Reglas de clasificación de dominios
+Correos automatizados vs. humanos	Criterios de identificación
+Tiempo hasta la primera respuesta	Correlación entre incoming y outgoing
+Correos sin respuesta	Identificar conversaciones que requieren respuesta
+Tiempo de respuesta en horas laborales	Definir horarios y calendario laboral
+No me ocuparía todavía de estos últimos.
+
+Primer grupo de tablas dinámicas
+Construiría inicialmente estas tablas para verificar que la estructura de datos responde a nuestras necesidades.
+1. daily email volume
+2. Hourly email distribution
+3. email volumen by mailbox
+4. incoming vs outgoing
+
+Las primeras tres podemos realizarlas inmediatamente. La cuarta se beneficiaría de una unificación de nuestras fuentes de datos.
+4. Próxima transformación importante: unificar Incoming y Outgoing
+Creo que este será nuestro siguiente paso importante en Power Query.
+
+No eliminaríamos ninguna de las queries existentes. Crearíamos una nueva query, por ejemplo, Email_Activity.
+
+Para esto deberemos homologar determinados campos:
+Incoming	Outgoing	Nombre común propuesto
+ReceivedDate	SendTime	EventDateTime
+ReceivedDay	SentDay	EventDay
+ReceivedTime	SentTimeOfDay	EventTime
+ReceivedHour	SentHour	EventHour
+WeekStart	WeekStart	WeekStart
+MonthStart	MonthStart	MonthStart
+Y agregar una columna denominada Direction, que contendrá Incoming u Outgoing, según la procedencia del registro.
+
+Esto nos permitirá utilizar una misma tabla dinámica, los mismos filtros y los mismos slicers para analizar ambos tipos de correos.
+
+Sin embargo, antes de hacer el Append, deberemos revisar las demás columnas de cada tabla para garantizar que estamos combinando información equivalente.
+
+¿Qué otras columnas sería interesante derivar?
+Por ahora, consideraría solamente estas:
+Columna	Finalidad	Prioridad
+Direction	Diferenciar Incoming de Outgoing	Alta
+DayOfWeek	Analizar la actividad según el día de la semana	Media
+DayOfWeekNumber	Ordenar cronológicamente los días de la semana	Media
+TrafficType	Distinguir Internal de External	Posterior
+IsBusinessHours	Distinguir actividad dentro y fuera del horario laboral	Posterior
+FirstResponseMinutes	Calcular el tiempo de respuesta	Posterior
+No necesitamos, por ejemplo, crear todavía una columna independiente de año, otra de mes y otra de número de semana si las columnas que ya tenemos permiten obtener las agrupaciones necesarias.
+
+6. Lo que haría ahora: crear nuestra primera Pivot Table
+
+Empezaría con una tabla muy simple que también nos sirva como prueba de validación.
+
+PT-01 — Incoming Daily Volume
+
+1. Ir a la hoja que contiene Incoming_Processed.
+2. Seleccionar una celda dentro de la tabla.
+3. Ir a Insert → PivotTable.
+4. Seleccionar New Worksheet.
+5. Configurar los campos de la siguiente manera:
+PivotTable Fields
+ FiltersCheck Date
+
+
+ColumnsVacío
+
+RowsReceivedDay
+
+
+ValuesCount of ReceivedDate
+
+
+
+
+En Check Date, seleccionar Valid.
+
+En Values, asegurate de utilizar Count, no Sum.
+
+El resultado debería tener una estructura similar a esta:
+ReceivedDay	Incoming Emails
+18/12/2026	12
+19/12/2026	3
+21/12/2026	25
+22/12/2026	18
+Grand Total	58
+Valores ficticios.
+
+El total debería coincidir con la cantidad de registros de Incoming_Processed que tengan un timestamp válido. Esto mide registros de correos, todavía no correos únicos deduplicados.
+
+Si Excel agrupa automáticamente las fechas por meses o años, hacé clic derecho sobre ellas y seleccioná Ungroup.
+
+Mi propuesta de trabajo: validemos primero esta tabla dinámica con los datos reales. Luego revisaremos la estructura completa de ambas tablas procesadas y construiremos Email_Activity.
+
+primera tabla pivot creada = daily mail activity
+
+
+PT-01 — Incoming Daily Volume
+Validada
+
+El total de registros coincide con Incoming_Processed.
+Siguiente paso: construir Email_Activity
+Antes de seguir creando tablas dinámicas, avanzaría con la unificación de ambas fuentes de datos. De esta manera, no tendremos que duplicar el trabajo para cada indicador de Incoming y Outgoing.
+
+Pero antes de realizar el Append Queries, necesitamos revisar la estructura completa de ambas tablas.
+
+Es importante identificar:
+- Columnas equivalentes con nombres diferentes, como ReceivedDate y SendTime.
+- Columnas exclusivas de Incoming u Outgoing.
+- Identificadores que permitan establecer la trazabilidad de los correos.
+- Columnas que no aportan información útil o contienen valores por defecto.
+- Columnas que necesitaremos para futuros KPI.
+
+MAPPING DE COLUMNAS DE HOJAS PROCESSED
+
+a ver intentare ser organizada en nuestro mapping de columnas
+estas son las columnas de las tablas de Incomig_Processed y Outgoing_Processed
+
+Incoming_processed>
+ID
+Mailbox
+FromEmail
+ReceivedDate (la fecha como se recibe de la lista)
+ReceivedDay
+ReceivedTime
+ReceivedHour
+WeekStart
+MonthStart
+Check_Date
+MessageID
+ConversationID
+InternetMessageID
+Status (my collegue made this thinking about correlation. he set dfault value "Open" on the PA flow, and thinks about chaging it to Closed when the email has 1 answer to the send...but this needs rules to be defined. I havent removed it but I wont use it so far)
+
+Outgoing_Processed columns>
+
+ID
+ToEmail
+SendTime
+SentDay
+SentTimeOfDay
+SentHour
+WeekStart
+MonthStart
+Check_Date
+MessageID
+ConversationID
+InternetMessageID
+
+this sheet does not have a mailbox column. I think it should have one. bc we are thinking of using this with more than 1 shared mailbox. I think my collegue didnt considered that.
+
+the data types of the "matching" columns do coincide as far as I could check
+
+
+1. Column Mapping
+Esta sería mi propuesta para la futura tabla Email_Activity.
+Incoming_Processed	Outgoing_Processed	Email_Activity
+ID	ID	SourceRecordID
+Mailbox	⚠️ Ausente	Mailbox
+FromEmail	—	FromEmail
+—	ToEmail	ToEmail
+ReceivedDate	SendTime	EventDateTime
+ReceivedDay	SentDay	EventDay
+ReceivedTime	SentTimeOfDay	EventTime
+ReceivedHour	SentHour	EventHour
+WeekStart	WeekStart	WeekStart
+MonthStart	MonthStart	MonthStart
+Check_Date	Check_Date	Check_Date
+MessageID	MessageID	MessageID
+ConversationID	ConversationID	ConversationID
+InternetMessageID	InternetMessageID	InternetMessageID
+Status	—	Excluir por ahora
+—	—	Direction
+La única columna completamente nueva que necesitaríamos crear para esta integración es Direction.
+
+
+
+Observaciones sobre columnas específicas
+Mailbox — Requiere corrección
+
+Si no existe en la lista, la solución correcta sería incorporarla allí y modificar el nodo Create item del flujo Outgoing para que registre la identidad de la shared mailbox monitorizada.
+
+FromEmail y ToEmail — Mantener ambas
+Aunque ambas columnas contienen direcciones de correo electrónico, representan conceptos diferentes. No las fusionaría directamente.
+
+Tras el Append, podríamos tener una estructura como esta:
+Direction	Mailbox	FromEmail	ToEmail
+Incoming	Mailbox A	customer@example.com	null
+Outgoing	Mailbox A	null	customer@example.com
+Más adelante, si resulta útil para el análisis, podríamos derivar una columna CounterpartyEmail que represente al interlocutor externo a la casilla monitorizada, independientemente de la dirección del mensaje.
+
+También deberemos verificar cómo se registran los correos salientes con múltiples destinatarios.
+
+ID — Renombrar a SourceRecordID
+Si corresponde al ID del elemento de SharePoint, como sospecho, no es necesariamente único entre ambas listas.
+
+Por ejemplo:
+SourceRecordID	Direction
+15	Incoming
+15	Outgoing
+No serían registros duplicados.
+
+Propongo renombrarlo a SourceRecordID para distinguir claramente este identificador técnico del MessageID.
+MessageID, ConversationID e InternetMessageID — Conservar los tres
+Estas tres columnas son fundamentales para la futura trazabilidad.
+Identificador	Finalidad
+MessageID	Identificación del mensaje en el sistema de correo
+ConversationID	Agrupación de mensajes pertenecientes a una conversación
+InternetMessageID	Identificación del mensaje a nivel del protocolo de correo
+No eliminaría ninguno hasta que hayamos validado cuál es la mejor estrategia de correlación.
+Status — Conservar, pero no utilizar
+Estoy de acuerdo con tu decisión.
+
+La existencia de una respuesta no implica necesariamente que una solicitud esté resuelta o que una conversación deba considerarse cerrada.
+
+Todavía necesitamos definir reglas de negocio para interpretar ese concepto.
+
+Por lo tanto:
+- Mantener Status en Incoming_Raw.
+- Mantener Status en Incoming_Processed.
+- Excluirlo, por ahora, de Email_Activity.
+- No utilizarlo para calcular KPI.
+
+Arquitectura de integración propuesta
+Para mantener intacto el trabajo que acabamos de realizar, crearía dos queries de referencia adicionales, destinadas específicamente a homologar las columnas.
+
+ver imagen "arquitectura de integracion propuesta"
+
+Así separamos las responsabilidades:
+Query layer	Responsabilidad
+Raw	Importar los datos
+Processed	Validar y derivar información
+Standardized	Homologar nombres y estructuras
+Email_Activity	Integrar los registros para su análisis
+Las queries Standardized podrían configurarse como Connection Only, evitando crear hojas de Excel innecesarias.
+
+Recap roadmap>
+Data Integration
+3/11
+[x] Inventariar las columnas de ambas tablas.
+[x] Identificar equivalencias entre columnas.
+[x] Verificar la compatibilidad de los tipos de datos.
+[ ] Verificar la existencia de Mailbox en la lista Outgoing de SharePoint.
+[ ] Corregir la captura de Mailbox en Power Automate, si corresponde.
+[ ] Crear Incoming_Standardized.
+[ ] Crear Outgoing_Standardized.
+[ ] Homologar nombres de columnas.
+[ ] Agregar Direction.
+[ ] Crear Email_Activity mediante Append Queries.
+[ ] Validar el total de registros de Email_Activity.
+
+-----
+

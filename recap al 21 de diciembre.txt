@@ -1,0 +1,338 @@
+otros controles a incluir en sheet data quality
+
+- Missing Message IDs.
+- Missing Conversation IDs.
+- Missing sender or recipient.
+- Invalid timestamps: no solamente ausentes, sino imposibles de interpretar como fechas.
+- Data freshness: cuándo se actualizaron por última vez los datos de Excel.
+- Capture completeness: comprobar mediante pruebas controladas que los flujos efectivamente registran todos los mensajes que deberían registrar.
+
+La automatización: una consideración importante
+Yo separaría lo que necesitás automatizar en cuatro problemas diferentes.
+A. Data Collection
+Exchange → SharePointImplementado mediante los dos flujos de Power Automate.
+
+
+B. Data Refresh
+SharePoint → ExcelConexión implementada. Pendiente definir cómo se ejecutará automáticamente la actualización.
+
+
+C. Data Transformation
+Raw Data → Processed DataConversión de timestamps, generación de campos derivados, filtros y controles de calidad.
+
+
+D. KPI Calculation & Reporting
+Processed Data → KPIsActualización de indicadores, tablas y futuros gráficos.
+
+
+
+No necesariamente necesitás Power Automate y Office Scripts para resolver los cuatro problemas.
+
+
+Power Query
+Para la transformación de los datos, particularmente la conversión de timestamps ISO, yo intentaría utilizar el mismo Power Query que ya estás utilizando para importar la información.
+
+Podrías conservar el timestamp original y generar las siguientes columnas derivadas:
+Columna	Ejemplo
+OriginalTimestamp	2026-12-21T09:32:15Z
+LocalDateTime	2026-12-21 10:32:15
+ReportingDate	2026-12-21
+WeekStart	2026-12-21
+ReportingMonth	2026-12
+IsInReportingPeriod	TRUE
+Así, cada vez que se actualice la query, los nuevos registros pasarán por las mismas transformaciones sin intervención manual.
+
+Prestá especial atención a la zona horaria y al cambio de horario de verano e invierno en Luxemburgo. No utilizaría simplemente un desplazamiento fijo de UTC+1.
+Office Scripts y Power Automate
+Estuve verificando la documentación de Microsoft porque hay una limitación técnica que podría afectar considerablemente tu proyecto.
+
+Office Scripts ejecutado desde Power Automate no puede actualizar la mayoría de las conexiones de datos de Excel. En ese contexto, refreshAllDataConnections() solo actualiza conexiones cuyo origen es Power BI. Incluso ciertos métodos de actualización de tablas dinámicas pueden finalizar sin errores, pero sin realizar ninguna actualización. 
+Microsoft Learn
+
+
+Por eso, antes de invertir tiempo desarrollando scripts, haría una prueba de concepto muy pequeña para verificar que la estrategia de actualización funciona realmente en vuestro entorno empresarial.
+
+Office Scripts podría ser útil para otras operaciones, pero Power Query está específicamente diseñado para la importación, combinación y transformación de datos.
+
+
+OTROS TESTS
+datos de testing
+Me parece excelente que hayas creado los 30 registros de Incoming y los 20 de Outgoing.
+
+Ahora intentaría que esos registros no fueran simplemente aleatorios, sino que representaran casos de prueba específicos.
+Test case	Escenario
+TC-01	Correo entrante sin respuesta.
+TC-02	Correo entrante con una respuesta.
+TC-03	Conversación con múltiples mensajes entrantes y salientes.
+TC-04	Message ID duplicado.
+TC-05	Timestamp ausente.
+TC-06	Mensaje anterior al reporting start date.
+TC-07	Correo recibido antes de medianoche y respondido al día siguiente.
+TC-08	Correo saliente que no responde a ningún correo entrante.
+TC-09	Correo en el límite exacto del inicio del reporting.
+TC-10	Correo durante un cambio de horario estacional.
+
+Roadmap que te propondría a partir de ahora
+01
+
+Data Collection & Storage
+Implementado
+
+Flujos de captura, listas de SharePoint e identificadores.
+
+02
+
+Data Quality & Configuration
+Avanzado
+
+Parámetros de reporting y controles de integridad.
+
+03
+
+Data Transformation
+En progreso
+
+Normalización de fechas, campos derivados y lógica reutilizable.
+
+04
+
+Refresh Automation
+En investigación
+
+Validar mecanismos de actualización automática compatibles con el entorno.
+
+05
+
+Volume KPIs
+Prototipo
+
+Volumen total, diario, semanal y mensual.
+
+06
+
+Conversation & Response Analysis
+Pendiente
+
+Trazabilidad, asociación de respuestas y tiempos de respuesta.
+
+07
+
+Reporting & Visualization
+Pendiente
+
+Dashboard e indicadores validados por los stakeholders.
+
+08
+
+Deployment & Knowledge Transfer
+Parcialmente iniciado
+
+Documentación, responsables, permisos, monitoreo y mantenimiento.
+
+
+En el último punto, asegurate de que los flujos, las conexiones y los eventuales scripts no dependan exclusivamente de tu cuenta corporativa. Esto deberá coordinarse con el equipo de IT antes de que finalice tu internship.
+
+
+
+
+-------------------
+
+Email KPI Project — Current Status & Technical Findings
+1. Data Collection and Storage
+Actualmente existen dos flujos de Power Automate:
+- Incoming Mail Flow.
+- Outgoing Mail Flow.
+Estos flujos capturan información de los correos recibidos y enviados por la casilla monitorizada.
+
+Los datos se almacenan en dos listas independientes de SharePoint, incluyendo:
+- SharePoint Item ID.
+- Message ID.
+- Conversation ID.
+- Internet Message ID.
+- Sender o Recipient.
+- Received Date o Sent Date.
+- Mailbox, según la estructura correspondiente.
+Cada mensaje constituye un registro independiente.
+2. Excel Workbook
+La información de las dos listas de SharePoint se importa a Excel mediante Power Query.
+
+El workbook contiene actualmente las siguientes áreas:
+Worksheet	Purpose
+Source Information	Identificación y enlaces a los flujos y listas de SharePoint.
+Configuration	Parámetros de reporting mediante tbl_configurations.
+RAW Incoming	Datos originales importados de SharePoint.
+RAW Outgoing	Datos originales importados de SharePoint.
+Data Quality	Controles de calidad de los datos.
+KPI Calculations	Cálculo de indicadores.
+TEST Incoming	30 registros sintéticos para testing.
+TEST Outgoing	20 registros sintéticos para testing.
+Los controles de Data Quality desarrollados hasta el momento incluyen:
+- Duplicate Message IDs.
+- Missing Timestamps.
+- Pre-reporting Records.
+- Internet Message ID Format Check.
+3. Power Automate and Office Scripts Integration
+Proof of concept successful
+Se creó un nuevo flujo de testing para comprobar si Power Automate podía ejecutar un Office Script sobre el workbook.
+Initial configuration
+- Manually trigger a flow.
+- Excel Online (Business) — Run script.
+El Office Script realizaba una operación sencilla de escritura de texto en dos celdas vacías.
+Initial results
+- El script funcionaba correctamente cuando se ejecutaba directamente desde Excel.
+- La conexión entre Power Automate y Excel estaba establecida.
+- La ejecución desde Power Automate producía un error 502 BadGateway.
+- El error se reprodujo en cuatro intentos realizados durante aproximadamente dos horas.
+Modification performed
+Se agregó una acción Get worksheets antes de ejecutar el script.
+Manually trigger a flow
+Get worksheets
+
+Run script
+Successful execution
+
+Conclusions
+- Se ha comprobado que Power Automate puede ejecutar un Office Script sobre el workbook.
+- La ejecución fue exitosa después de agregar la acción Get worksheets.
+- No se ha confirmado que dicha acción haya sido la causa directa de la resolución del error.
+- No se ha identificado la causa raíz del error 502.
+- Todavía no se ha comprobado que Office Scripts pueda actualizar las conexiones de Power Query mediante Power Automate.
+Referencia importante para esta última limitación:
+
+Microsoft — Troubleshoot Office Scripts running in Power Automate
+4. Timestamp and Time Zone Validation
+Validated in current environment
+Se realizó una prueba de trazabilidad temporal utilizando un correo de prueba enviado el 21 de diciembre de 2026.
+Results
+Information source	Recorded value
+Outlook	21/12/2026 12:21 PM
+Power Automate — Compose	2026-12-21T11:20:54+00:00
+Power Automate — Create item	2026-12-21T11:20:54Z
+SharePoint List	12/21/2026 12:20 PM
+Power Query Editor	12/21/2026 12:20:00 PM
+Excel RAW Table	12/21/2026 12:20 PM
+Conclusions
+- Power Automate maneja el timestamp en UTC.
+- Las notaciones Z y +00:00 representan UTC.
+- SharePoint muestra el timestamp en la hora local de Luxemburgo.
+- Power Query y Excel reciben o presentan la información en hora local en el entorno actualmente probado.
+- No se requiere una conversión horaria adicional para los cálculos de volumen en el entorno actual.
+- No debe aplicarse un desplazamiento fijo de UTC+1.
+- Queda pendiente validar el comportamiento durante el horario de verano y durante futuras actualizaciones automatizadas.
+La prueba no determina necesariamente cómo SharePoint almacena internamente el timestamp, sino cómo está disponible para su visualización y procesamiento en el entorno actual.
+Known limitation — Timestamp precision
+Se observó una posible pérdida de precisión de segundos entre Power Automate y Power Query.
+- Power Automate: 11:20:54 UTC.
+- Power Query: 12:20:00 local time.
+Se ha decidido documentar esta observación, pero no investigar su causa actualmente, dado que esta granularidad no es necesaria para los KPIs de volumen de correo.
+
+el flujo Outgoing tiene el mismo comportamiento que Incoming y que no necesitamos ninguna conversión adicional.
+
+
+5. Data Type and Date Format Validation
+Data type discrepancy identified
+Se identificó una diferencia entre los timestamps de los datos reales y los datos sintéticos utilizados para testing.
+Characteristic	RAW Data	TEST Data
+Example	12/21/2026 12:20:00 PM	2026-12-21T14:10:00
+Representation	Date/Time display format	ISO 8601 text without timezone
+Power Query data type	Date/Time	Not yet normalized
+Excel ISNUMBER()	TRUE	FALSE
+Date conversion required	No	Yes
+Se comprobó el tipo de dato mediante la función:
+=ISNUMBER([@ReceivedDate])
+
+
+Conclusions
+- Los timestamps reales importados desde SharePoint ya son reconocidos correctamente como Date/Time.
+- Excel los almacena como valores numéricos compatibles con operaciones temporales.
+- Los timestamps sintéticos fueron generados como texto.
+- La diferencia entre los datasets no es únicamente visual, sino también de tipo de dato.
+- La columna ReceivedDate_Excel, creada durante el testing, solucionaba un problema exclusivo de los datos sintéticos.
+- No es necesario crear una columna equivalente en los datos reales.
+- Los datos de testing deberán normalizarse para reproducir los tipos de datos de los datos reales.
+- No debe modificarse el mecanismo de importación de datos reales para compensar las diferencias introducidas en los datos sintéticos.
+6. Data Architecture Decision
+Se ha decidido separar la capa de importación de datos originales de la capa de transformación mediante queries dependientes.
+SharePoint Incoming
+
+Incoming_Raw
+
+Power Query Reference Incoming_Processed
+
+
+
+SharePoint Outgoing
+
+Outgoing_Raw
+
+Power Query Reference Outgoing_Processed
+
+
+
+
+Data Quality & KPI Calculations
+
+RAW layer
+- Conserva los registros importados desde SharePoint.
+- No incorpora transformaciones analíticas innecesarias.
+- Sirve como referencia para la trazabilidad y los controles de calidad.
+Processed layer
+- Utiliza la opción Reference de Power Query.
+- Incorpora las columnas derivadas necesarias para los KPIs.
+- Mantiene una dependencia respecto de las queries originales.
+- Permite actualizar la lógica de procesamiento sin modificar la importación original.
+7. Required Temporal Transformations
+Las siguientes columnas derivadas han sido definidas para la query de procesamiento de Incoming Mail.
+Column name	Power Query M formula	Data type
+ReceivedDate	Original imported value	Date/Time
+ReceivedDay	Date.From([ReceivedDate])	Date
+ReceivedTime	Time.From([ReceivedDate])	Time
+ReceivedHour	Time.Hour([ReceivedDate])	Whole Number
+WeekStart	Date.StartOfWeek([ReceivedDay], Day.Monday)	Date
+MonthStart	Date.StartOfMonth([ReceivedDay])	Date
+Se aplicará una lógica equivalente a Outgoing Mail utilizando la columna SentDate.
+Date validation
+Se ha definido el siguiente control de calidad en lenguaje M para identificar errores y valores ausentes:
+let
+    result = try [ReceivedDate]
+in
+    if result[HasError] then "Invalid"
+    else if result[Value] = null then "Missing"
+    else "Valid"
+
+
+Important implementation decision
+- No es necesario utilizar DateTime.FromText() sobre las columnas originales de Incoming y Outgoing si ya son Date/Time.
+- No es necesario convertir los timestamps originales en números de Excel mediante fórmulas adicionales.
+- No es necesario utilizar Office Scripts para generar estas columnas.
+- Las transformaciones deben realizarse mediante Power Query.
+- Las semanas se han definido provisionalmente con el lunes como primer día.
+8. Current Project Status
+Activity	Status
+Incoming Mail capture	Implemented
+Outgoing Mail capture	Implemented
+SharePoint data storage	Implemented
+Excel data ingestion	Implemented
+Configuration table	Implemented
+Initial Data Quality controls	Implemented
+Office Script execution via Power Automate	POC validated
+Timestamp timezone validation	Validated — winter/local
+Timestamp data type validation	Validated
+RAW/Processed separation	Architecture defined
+Temporal transformations	Formulas defined
+Synthetic data normalization	Pending
+Volume KPIs	Prototype developed
+Automated Power Query refresh	Pending investigation
+Response time and conversation analysis	Pending
+9. Next Steps
+1. Finalizar las queries de procesamiento de Incoming y Outgoing.
+2. Implementar y validar las columnas temporales derivadas.
+3. Normalizar los datasets de testing para que reproduzcan los tipos de datos reales.
+4. Adaptar los KPIs de volumen existentes para utilizar las tablas procesadas.
+5. Validar los resultados contra escenarios de testing conocidos.
+6. Investigar la actualización automatizada de Power Query en el entorno empresarial.
+7. Documentar las limitaciones técnicas y las decisiones de arquitectura.
+
+
+INSTRUCCION FINAL!
+Please use the technical findings and architectural decisions described above as the current project baseline. Do not propose additional timestamp conversions unless they are justified by a demonstrated data type or timezone issue. Preserve the separation between raw and processed data, distinguish Excel formulas from Power Query M expressions, and prioritize maintainability and automation over unnecessary transformations.
