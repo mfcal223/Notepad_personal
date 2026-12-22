@@ -7,3 +7,434 @@ otros controles a incluir en sheet data quality
 - Data freshness: cuándo se actualizaron por última vez los datos de Excel.
 - Capture completeness: comprobar mediante pruebas controladas que los flujos efectivamente registran todos los mensajes que deberían registrar.
 
+La automatización: una consideración importante
+Yo separaría lo que necesitás automatizar en cuatro problemas diferentes.
+A. Data Collection
+Exchange → SharePointImplementado mediante los dos flujos de Power Automate.
+
+
+B. Data Refresh
+SharePoint → ExcelConexión implementada. Pendiente definir cómo se ejecutará automáticamente la actualización.
+
+
+C. Data Transformation
+Raw Data → Processed DataConversión de timestamps, generación de campos derivados, filtros y controles de calidad.
+
+
+D. KPI Calculation & Reporting
+Processed Data → KPIsActualización de indicadores, tablas y futuros gráficos.
+
+
+
+No necesariamente necesitás Power Automate y Office Scripts para resolver los cuatro problemas.
+
+
+Power Query
+Para la transformación de los datos, particularmente la conversión de timestamps ISO, yo intentaría utilizar el mismo Power Query que ya estás utilizando para importar la información.
+
+Podrías conservar el timestamp original y generar las siguientes columnas derivadas:
+Columna	Ejemplo
+OriginalTimestamp	2026-12-21T09:32:15Z
+LocalDateTime	2026-12-21 10:32:15
+ReportingDate	2026-12-21
+WeekStart	2026-12-21
+ReportingMonth	2026-12
+IsInReportingPeriod	TRUE
+Así, cada vez que se actualice la query, los nuevos registros pasarán por las mismas transformaciones sin intervención manual.
+
+Prestá especial atención a la zona horaria y al cambio de horario de verano e invierno en Luxemburgo. No utilizaría simplemente un desplazamiento fijo de UTC+1.
+Office Scripts y Power Automate
+Estuve verificando la documentación de Microsoft porque hay una limitación técnica que podría afectar considerablemente tu proyecto.
+
+Office Scripts ejecutado desde Power Automate no puede actualizar la mayoría de las conexiones de datos de Excel. En ese contexto, refreshAllDataConnections() solo actualiza conexiones cuyo origen es Power BI. Incluso ciertos métodos de actualización de tablas dinámicas pueden finalizar sin errores, pero sin realizar ninguna actualización. 
+Microsoft Learn
+
+
+Por eso, antes de invertir tiempo desarrollando scripts, haría una prueba de concepto muy pequeña para verificar que la estrategia de actualización funciona realmente en vuestro entorno empresarial.
+
+Office Scripts podría ser útil para otras operaciones, pero Power Query está específicamente diseñado para la importación, combinación y transformación de datos.
+
+
+OTROS TESTS
+datos de testing
+Me parece excelente que hayas creado los 30 registros de Incoming y los 20 de Outgoing.
+
+Ahora intentaría que esos registros no fueran simplemente aleatorios, sino que representaran casos de prueba específicos.
+Test case	Escenario
+TC-01	Correo entrante sin respuesta.
+TC-02	Correo entrante con una respuesta.
+TC-03	Conversación con múltiples mensajes entrantes y salientes.
+TC-04	Message ID duplicado.
+TC-05	Timestamp ausente.
+TC-06	Mensaje anterior al reporting start date.
+TC-07	Correo recibido antes de medianoche y respondido al día siguiente.
+TC-08	Correo saliente que no responde a ningún correo entrante.
+TC-09	Correo en el límite exacto del inicio del reporting.
+TC-10	Correo durante un cambio de horario estacional.
+
+Roadmap que te propondría a partir de ahora
+01
+
+Data Collection & Storage
+Implementado
+
+Flujos de captura, listas de SharePoint e identificadores.
+
+02
+
+Data Quality & Configuration
+Avanzado
+
+Parámetros de reporting y controles de integridad.
+
+03
+
+Data Transformation
+En progreso
+
+Normalización de fechas, campos derivados y lógica reutilizable.
+
+04
+
+Refresh Automation
+En investigación
+
+Validar mecanismos de actualización automática compatibles con el entorno.
+
+05
+
+Volume KPIs
+Prototipo
+
+Volumen total, diario, semanal y mensual.
+
+06
+
+Conversation & Response Analysis
+Pendiente
+
+Trazabilidad, asociación de respuestas y tiempos de respuesta.
+
+07
+
+Reporting & Visualization
+Pendiente
+
+Dashboard e indicadores validados por los stakeholders.
+
+08
+
+Deployment & Knowledge Transfer
+Parcialmente iniciado
+
+Documentación, responsables, permisos, monitoreo y mantenimiento.
+
+
+En el último punto, asegurate de que los flujos, las conexiones y los eventuales scripts no dependan exclusivamente de tu cuenta corporativa. Esto deberá coordinarse con el equipo de IT antes de que finalice tu internship.
+
+
+
+
+=====================
+
+
+comprobacion formato horario de receivedDate
+
+¡Perfecto! La prueba nos dio exactamente la información que necesitábamos.
+
+## **1. Resultado de la verificación**
+
+| Fuente           | Fecha y hora               | Zona horaria |
+| ---------------- | -------------------------- | ------------ |
+| Outlook          | 21/12/2026 12:21           | Local        |
+| PA — Compose     | 21/12/2026 11:20:54 +00:00 | UTC          |
+| PA — Create item | 21/12/2026 11:20:54Z       | UTC          |
+| SharePoint List  | 21/12/2026 12:20           | Local        |
+| Excel            | 21/12/2026 12:20           | Local        |
+
+**Power Automate**
+
+# **11:20:54**
+
+UTC
+
+Conversión UTC+1
+
+**SharePoint / Excel**
+
+# **12:20:54**
+
+Hora local de Luxemburgo — CET
+
+Las notaciones `+00:00` y `Z` son equivalentes: ambas indican UTC.
+
+La pequeña diferencia entre las horas mostradas por Outlook y SharePoint puede deberse al redondeo o a cómo se muestran los minutos.
+
+## **2. ¿Necesitamos realizar una conversión adicional?**
+
+**En principio, no.** Los valores que llegan a tu hoja de Excel ya corresponden a la hora local de Luxemburgo para el registro que probaste.
+
+Solo falta una última comprobación: abrir el **Power Query Editor** y verificar que allí también aparezca `12:20`, y no `11:20`.
+
+Esto nos permitirá distinguir si la conversión ocurre durante la importación o al cargar los datos en Excel.
+
+Si en el editor también aparece la hora local, podemos mantener las fórmulas que definimos anteriormente:
+
+| Columna        | Fórmula M                                     | Tipo         |
+| -------------- | --------------------------------------------- | ------------ |
+| `ReceivedDay`  | `Date.From([ReceivedDate])`                   | Date         |
+| `ReceivedTime` | `Time.From([ReceivedDate])`                   | Time         |
+| `ReceivedHour` | `Time.Hour([ReceivedDate])`                   | Whole Number |
+| `WeekStart`    | `Date.StartOfWeek([ReceivedDay], Day.Monday)` | Date         |
+| `MonthStart`   | `Date.StartOfMonth([ReceivedDay])`            | Date         |
+
+Y aplicar la misma lógica a Outgoing.
+
+## **3. Una consideración para más adelante**
+
+La prueba confirma el comportamiento actual, pero todavía no demuestra que la conversión sea consistente durante el horario de verano o cuando automatizamos la actualización desde la nube.
+
+Además, para los futuros KPIs de tiempo de respuesta, me gustaría que conserváramos el timestamp UTC original, ya que el tipo `Date/Time` no contiene información sobre la zona horaria.
+
+Por ahora, no modificaría los flujos existentes.
+
+## **4. Estado de esta etapa**
+
+- Verificación del timestamp capturado por Power Automate.
+- Confirmación del formato UTC.
+- Verificación de la hora mostrada en SharePoint.
+- Verificación de la hora disponible en Excel.
+- Confirmación de la hora dentro del Power Query Editor.
+- Validación del comportamiento durante el horario de verano y la actualización automatizada.
+
+Guardaría también los resultados de esta prueba en tu documentación, bajo una sección llamada **Timestamp and Time Zone Validation**. Es una comprobación importante de la integridad de los datos.
+
+Perfecto. Entonces, para este registro, queda confirmado que Power Query está recibiendo o mostrando la hora local de Luxemburgo, por lo que no necesitamos agregar una conversión horaria adicional en la query actual.
+
+Sin embargo, hay un detalle que me llama la atención y que deberíamos investigar:
+Fuente	Hora
+Power Automate — Compose	11:20:54 UTC
+Power Automate — Create item	11:20:54 UTC
+Hora local esperada	12:20:54
+Power Query Editor	12:20:00
+Parecería que estamos perdiendo la precisión de los segundos en algún punto del proceso.
+
+Esto no afecta los KPIs de volumen por hora, día, semana o mes, pero sí podría afectar los futuros cálculos de tiempo de respuesta.
+1. Comprobemos si los segundos realmente se perdieron
+En tu query de procesamiento, agregá temporalmente una Custom Column llamada Seconds_Test:
+Time.Second([ReceivedDate])
+
+
+Esta función extrae el componente de segundos del valor Date/Time. 
+
+Microsoft Learn
+
+- Si devuelve 54, es un problema de visualización.
+- Si devuelve 0, el dato que estamos procesando realmente carece de esos segundos.
+Si devuelve 0, revisaría los Outputs de Create item en Power Automate o utilizaría un flujo de prueba con la acción Get item para consultar ese registro de SharePoint y determinar dónde se pierde la precisión.
+
+No modificaría todavía los flujos de captura.
+2. Estado actual de nuestra transformación
+Columna	Tipo	Estado
+ReceivedDate	Date/Time	Hora local verificada
+ReceivedDay	Date	Fórmula definida
+ReceivedTime	Time	Fórmula definida
+ReceivedHour	Whole Number	Fórmula definida
+WeekStart	Date	Fórmula definida
+MonthStart	Date	Fórmula definida
+Check Date	Text	Fórmula definida
+Precisión de segundos	—	Por verificar
+Podemos seguir avanzando con los KPIs de volumen sin que esto constituya un bloqueo.
+
+Dejaría documentadas dos verificaciones pendientes para más adelante: la precisión de los segundos y el comportamiento de la conversión horaria durante el verano y las actualizaciones automatizadas.
+
+NO HE HECHO LA COMPROBACION DE SEGUNDOS. NO ES ALGO QUE SE NECESITE EN ESTE MOMENTO. CON LLEGAR A DISTINGUIR POR MINUTOS ES MAS QUE SUFICIENTE.
+
+Me he dado cuenta que en las hojas del excel de TEST los valores de ReceivedDate estan en otro formato que la misma columna en las hojas RAW originales
+
+No necesariamente Copilot alucinó, pero sí podría haber confundido **el formato de representación de una fecha con el tipo de dato que está utilizando Excel**.
+
+Y me parece muy bien tu decisión respecto a los segundos: dejamos documentada esa limitación y seguimos adelante. No necesitamos precisión de segundos para los KPIs que estamos desarrollando ahora.
+
+## **1. La diferencia entre los datos RAW y los datos TEST**
+
+Actualmente tenés algo así:
+
+| Característica | RAW                                    | TEST                              |
+| -------------- | -------------------------------------- | --------------------------------- |
+| Ejemplo        | `12/21/2026 12:20:00 PM`               | `2026-12-21T14:10:00`             |
+| Representación | Formato de fecha y hora estadounidense | Formato ISO 8601 sin zona horaria |
+| Tipo de dato   | Date/Time en Power Query               | Todavía por confirmar             |
+
+Ambos formatos pueden representar una fecha y una hora perfectamente válidas.
+
+El problema aparece si uno está almacenado como una fecha real y el otro como texto.
+
+## **2. Hagamos una comprobación muy sencilla**
+
+En ambas hojas de Excel, RAW y TEST, aplicá la función:
+
+```
+=ISNUMBER([@ReceivedDate])
+```
+
+Si no estás dentro de una tabla estructurada, utilizá la referencia de la celda correspondiente.
+
+Excel almacena internamente las fechas como valores numéricos. El formato de celda determina cómo se presentan visualmente.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://support.microsoft.com\&sz=32)
+
+Microsoft Support+1
+
+
+
+| Resultado RAW | Resultado TEST | Interpretación                                                                            |
+| ------------- | -------------- | ----------------------------------------------------------------------------------------- |
+| TRUE          | TRUE           | Ambas columnas contienen valores numéricos; probablemente solo difiere su formato visual. |
+| TRUE          | FALSE          | RAW contiene fechas numéricas y TEST probablemente contiene texto.                        |
+
+Sospecho que nos encontraremos con el segundo escenario, especialmente porque necesitaste crear `ReceivedDate_Excel` durante tus pruebas iniciales.
+
+## **3. ¿Necesitamos modificar la query que importa los datos?**
+
+**No.** Nuestra query de importación está haciendo correctamente su trabajo.
+
+El problema, si se confirma, está en cómo se generaron los datos de testing.
+
+Idealmente, los datos sintéticos deberían reproducir no solamente los nombres de las columnas originales, sino también sus tipos de datos.
+
+| Característica            | RAW                     | TEST                    |
+| ------------------------- | ----------------------- | ----------------------- |
+| Nombres de columnas       | Idénticos               | Idénticos               |
+| Tipos de datos            | Date/Time               | Date/Time               |
+| Zona horaria de reporting | Local                   | Local                   |
+| Granularidad              | Un registro por mensaje | Un registro por mensaje |
+
+El formato visual puede ser diferente sin que esto afecte los cálculos.
+
+## **4. ¿Cómo corregiría los datos de TEST?**
+
+Tenemos dos posibilidades:
+
+- **Opción A:** aprovechar la columna `ReceivedDate_Excel` que ya creaste, siempre que conserve tanto la fecha como la hora, y utilizar sus valores para normalizar una copia de tu dataset de testing.
+- **Opción B:** importar también las tablas de TEST mediante Power Query y convertir allí los timestamps de texto a Date/Time con la siguiente fórmula:
+
+```
+DateTime.FromText([ReceivedDate])
+```
+
+Esta función convierte una representación textual en un valor Date/Time.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://learn.microsoft.com\&sz=32)
+
+Microsoft Learn
+
+
+
+Para nuestro proyecto, me gusta más la opción B si posteriormente queremos someter los datos sintéticos al mismo proceso de transformación que los datos reales.
+
+## **5. Una aclaración respecto a UTC**
+
+Hay una diferencia entre estos tres timestamps:
+
+| Timestamp                   | Interpretación                        |
+| --------------------------- | ------------------------------------- |
+| `2026-12-21T14:10:00Z`      | 14:10 UTC                             |
+| `2026-12-21T14:10:00+01:00` | 14:10 con desplazamiento UTC+1        |
+| `2026-12-21T14:10:00`       | 14:10 sin información de zona horaria |
+
+Copilot generó el tercer formato. No podemos saber solamente a partir de ese texto si pretendía representar UTC o la hora local.
+
+Como son datos inventados, podemos definir que representan la hora local de Luxemburgo.
+
+**Mi recomendación es adaptar los datos de testing a los datos reales, y no modificar la importación de los datos reales para adaptarla a los de testing.**
+
+Primero realizaría la comprobación con `ISNUMBER()` en ambas hojas. Eso nos permitirá confirmar qué está sucediendo antes de hacer cualquier cambio.
+
+la comprobacion dice que en los datos RAW (originales) es TRUE , pero en la hoja TEST es sFALSE
+
+entonces haria falta para los valores RAW crear esta otra columna ?
+
+No, no hace falta crear la columna ReceivedDate_Excel para los datos RAW.
+
+Tu comprobación confirma lo que sospechábamos:
+
+Característica
+	
+
+RAW
+	
+
+TEST
+
+ISNUMBER(ReceivedDate)
+	
+
+TRUE
+	
+
+FALSE
+
+Tipo de dato
+	
+
+Fecha y hora numérica
+	
+
+Texto
+
+Requiere conversión
+	
+
+No
+	
+
+Sí
+
+La columna ReceivedDate_Excel solucionaba un problema exclusivo de los datos sintéticos, que no existe en los datos reales.
+Estructura que mantendría
+
+En las queries de procesamiento de los datos reales:
+
+Columna
+	
+
+Fórmula Power Query M
+
+ReceivedDate
+	
+
+Columna original, sin modificar
+
+ReceivedDay
+	
+
+Date.From([ReceivedDate])
+
+ReceivedTime
+	
+
+Time.From([ReceivedDate])
+
+ReceivedHour
+	
+
+Time.Hour([ReceivedDate])
+
+WeekStart
+	
+
+Date.StartOfWeek([ReceivedDay], Day.Monday)
+
+MonthStart
+	
+
+Date.StartOfMonth([ReceivedDay])
+
+Y mantendría también Check Date como control de calidad.
+
+Para los datos de TEST, corregiría la columna ReceivedDate en una copia de la tabla, de manera que contenga fechas y horas numéricas, igual que RAW.
+
+Así podremos aplicar exactamente las mismas transformaciones y cálculos a los datos reales y a los ficticios, sin mantener dos lógicas diferentes.
+
+No modifiquemos una importación que funciona correctamente para compensar un defecto de nuestros datos de prueba.
