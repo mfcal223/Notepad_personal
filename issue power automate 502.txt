@@ -212,3 +212,42 @@ Pending
 Incluso si conseguimos resolver el error 502, quedará pendiente comprobar la automatización de la actualización de Power Query, dadas las limitaciones de Office Scripts que discutimos ayer. Son dos problemas técnicos independientes.
 
 **Empezaría por agregar&#x20;**`Get worksheets`**&#x20;al flujo.** Dada la coincidencia con el reporte de ayer, merece la pena probarlo antes de dedicar más tiempo a modificar el script o investigar los permisos.
+
+
+
+SE PROBO ESTO Y FUNCIONO!!!
+
+SIGUIENTE PASO>
+
+¿Cómo modificarías tus queries existentes?
+En Excel:
+1. Entrá en Data → Queries & Connections.
+2. Seleccioná la query correspondiente a Incoming.
+3. Abrí el Power Query Editor mediante Edit.
+4. Seleccioná Add Column → Custom Column.
+5. Definí la transformación correspondiente.
+6. Seleccioná Close & Load.
+Cada transformación queda registrada en la sección Applied Steps de la query. No necesitás volver a crearla en cada actualización. 
+Microsoft Support
+
+4. Una pequeña decisión de arquitectura
+Tenemos dos opciones válidas:
+	Opción A	Opción B
+Tablas originales	Incorporan columnas derivadas	Permanecen sin modificaciones
+Queries de procesamiento adicionales	No	Sí
+Complejidad	Menor	Mayor
+Separación entre datos originales y procesados	Parcial	Completa
+Por ahora elegiría la opción A, que es exactamente la que describiste, conservando siempre las columnas originales.
+
+Si el proyecto crece y las transformaciones se vuelven más complejas, podremos separar las queries de importación de las queries de procesamiento.
+5. ¿Qué habremos automatizado con esto?
+- [x] Captura de mensajes mediante Power Automate.
+- [x] Almacenamiento en SharePoint.
+- [x] Conexión entre SharePoint y Excel.
+- [ ] Transformación automática de timestamps mediante Power Query.
+- [ ] Generación automática de campos temporales derivados.
+- [ ] Actualización automática de las queries sin intervención humana.
+- [ ] Actualización de los KPIs.
+Los dos últimos puntos todavía requieren validación independiente.
+
+Pero lo interesante es que para transformar los timestamps y generar las columnas adicionales no necesitamos Office Scripts ni un nuevo flujo de Power Automate. Power Query puede encargarse de todo ese procesamiento cada vez que se actualicen los datos.
