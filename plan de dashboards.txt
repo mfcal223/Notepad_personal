@@ -1,0 +1,48 @@
+Qué dashboard podríamos construir
+Imagino tres vistas independientes.
+Dashboard 01 — Email Activity Overview
+Orientado a managers y responsables de negocio.
+KPI Cards
+Total Emails	Incoming	Outgoing	Avg. Daily Volume
+43	36	7	—
+Utilizo aquí los últimos recuentos que me comunicaste.
+Visualizaciones
+Visualización	Tipo
+Daily Email Activity	Line Chart
+Weekly Email Activity	Clustered Column Chart
+Monthly Email Activity	Column Chart
+Incoming vs Outgoing	Doughnut Chart
+Activity by Day of Week	Bar Chart
+Filtros interactivos
+- Reporting Period.
+- Mailbox.
+- Direction.
+- Year.
+- Month.
+Dashboard 02 — Activity Patterns & Workload
+Orientado a responsables de organización y distribución del trabajo.
+KPI Cards
+- Peak Activity Day.
+- Peak Activity Hour.
+- Average Incoming Emails per Day.
+- Outside Business Hours Percentage.
+Visualizaciones
+- Hourly Activity Heatmap.
+- Email Distribution by Hour.
+- Email Distribution by Time Slot.
+- Business Hours vs Outside Business Hours.
+- Internal vs External Communications.
+Dashboard 03 — Conversation & Responsiveness
+Orientado al seguimiento de la gestión de las comunicaciones, una vez validada la metodología.
+KPI Cards
+- Total Conversations.
+- Conversations with Observed Response.
+- Median First Response Time.
+- Response Rate.
+- SLA Compliance.
+Visualizaciones
+- Conversation Direction Distribution.
+- Response Time Distribution.
+- Response Time Evolution.
+- Conversations without Observed Response.
+Mantendría además una hoja independiente de Data Quality Monitoring para IT.

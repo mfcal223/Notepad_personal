@@ -1,0 +1,57 @@
+Plan de trabajo para los próximos dos días y medio
+Intentaría que al finalizar cada jornada tengamos un entregable funcional y documentado.
+Día 1 — Esta tarde
+Milestone 04 — Volume KPIs
+Duración estimada: 3-4 horas.
+Tarea	Estado
+Revisar las columnas disponibles en Email Activity	⬜
+Identificar campos derivados faltantes	⬜
+Definir el tratamiento de semanas y meses	⬜
+Crear PT03 — Weekly Email Activity	⬜
+Crear PT04 — Monthly Email Activity	⬜
+Calcular Incoming vs Outgoing Distribution	⬜
+Calcular Incoming / Outgoing Ratio	⬜
+Evaluar la necesidad de una Calendar Table	⬜
+Definir Average Daily Volume	⬜
+Validar resultados	⬜
+Actualizar la documentación de Pivot Tables	⬜
+Entregable: primera versión completa del análisis de volumen.
+
+Si avanzamos más rápido, empezaremos con los indicadores temporales.
+Día 2 — Jornada completa
+Milestone 05 — Temporal Distribution & Workload Analysis
+Duración estimada: 6-7 horas.
+Tarea	Estado
+Revisar los parámetros de configuración existentes	⬜
+Definir campos temporales derivados	⬜
+Incorporar Day of Week	⬜
+Incorporar Hour	⬜
+Incorporar Time Slot, si corresponde	⬜
+Incorporar Business Hours Classification	⬜
+Crear PT05 a PT09	⬜
+Construir Activity Heatmap	⬜
+Evaluar Internal vs External Classification	⬜
+Crear PT10 y PT11 si los datos lo permiten	⬜
+Validar resultados	⬜
+Actualizar documentación	⬜
+Entregable: análisis de patrones de actividad y distribución temporal.
+Día 3 — Jornada completa
+Milestones 06 y 07 — Conversation Analysis & Dashboard Prototype
+Duración estimada: 6-7 horas.
+Tarea	Estado
+Evaluar disponibilidad y consistencia de ConversationID	⬜
+Verificar trazabilidad Incoming / Outgoing	⬜
+Crear una query de agrupación por conversación	⬜
+Clasificar conversaciones por dirección	⬜
+Evaluar la factibilidad de First Response Time	⬜
+Crear la hoja Dashboard	⬜
+Crear KPI Cards	⬜
+Incorporar Pivot Charts	⬜
+Incorporar Slicers y Timeline	⬜
+Verificar funcionamiento conjunto de filtros	⬜
+Documentar resultados y limitaciones	⬜
+Entregable prioritario: dashboard interactivo funcional en Excel.
+
+Entregable secundario: prueba de concepto del análisis de conversaciones.
+
+Si los tiempos se complican, priorizaría terminar el dashboard sobre desarrollar los tiempos de respuesta.

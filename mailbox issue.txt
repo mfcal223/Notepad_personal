@@ -1,0 +1,89 @@
+mailbox issue
+
+- La dirección de la casilla está escrita explícitamente en dos lugares.
+- El trigger sigue monitorizando una única mailbox.
+- Existe el riesgo de que ambos valores no coincidan.
+- Incorporar otra casilla requiere modificar o crear un flujo.
+
+
+dp de investigar incluso lo de environment variables, que no parecen estar disponibles, creo que va a tocar dejar 1 flujo por casilla 
+
+con suerte es una de las cosas q haria que  mi jefe reconsidere volver a pedir asistencia a la gente de IT
+
+Creo que, dadas las capacidades y los permisos que tenés actualmente, es una decisión perfectamente razonable.
+
+Hay algo importante que distinguir: una solución funcional no necesariamente es la arquitectura definitiva del proyecto.
+
+Si mantenemos los dos flujos actuales por separado, la escalabilidad sería la siguiente:
+
+Shared mailboxes
+	
+
+Incoming flows
+	
+
+Outgoing flows
+	
+
+Total
+
+1
+	
+
+1
+	
+
+1
+	
+
+2
+
+3
+	
+
+3
+	
+
+3
+	
+
+6
+
+5
+	
+
+5
+	
+
+5
+	
+
+10
+
+10
+	
+
+10
+	
+
+10
+	
+
+20
+
+Esto tiene implicancias en términos de mantenimiento, configuración, testing y monitorización de errores.
+
+Y justamente constituye un argumento objetivo para solicitar asistencia técnica de IT.
+Qué documentaría como limitación técnica
+
+    El trigger actual está configurado para monitorizar una casilla específica.
+
+    No hemos identificado un campo dinámico que permita recuperar inequívocamente la identidad de la casilla monitorizada.
+
+    Las Environment Variables no parecen estar disponibles en nuestro entorno actual, con los permisos disponibles.
+
+    La solución provisional requiere un flujo por casilla y por dirección.
+
+    La incorporación de nuevas casillas incrementará el número de flujos que deberán mantenerse.
+
+    Se recomienda una revisión de arquitectura por parte de IT antes de una implementación a gran escala.

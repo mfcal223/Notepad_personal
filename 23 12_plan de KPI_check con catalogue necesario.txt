@@ -1,0 +1,164 @@
+1. Estado actual del proyecto
+Actualizaría nuestro roadmap de la siguiente manera.
+ID	Milestone	Estado
+01	Data Collection & Storage	🟢 Implementado
+02	Data Quality & Configuration	🟢 Avanzado
+03	Data Preparation, Standardization & Integration	🟢 Implementado para volumen
+04	Volume KPIs	🟡 En desarrollo
+05	Temporal Distribution & Workload Analysis	⚪ Pendiente
+06	Conversation & Response Analysis	⚪ Pendiente
+07	Reporting & Visualization	⚪ Pendiente
+08	Refresh Automation	🔵 Pospuesto
+09	Deployment & Knowledge Transfer	🟡 Parcialmente iniciado
+El milestone 03 podría requerir nuevas transformaciones a medida que incorporemos otros indicadores, pero considero que podemos dar por terminada su primera versión.
+2. Qué KPI podemos desarrollar
+Antes de seguir creando tablas dinámicas, me gustaría que definiéramos nuestro KPI Catalogue. Esto nos permitirá trabajar con un objetivo concreto y evitar crear tablas que finalmente no aporten información relevante.
+
+Los dividiría en cinco familias.
+A. Email Volume Analysis
+Objetivo: cuantificar la actividad de la casilla monitorizada.
+ID	KPI	Factibilidad	Estado
+VOL-01	Total Email Volume	Alta	✅ Creado
+VOL-02	Daily Email Volume	Alta	✅ Creado
+VOL-03	Weekly Email Volume	Alta	Pendiente
+VOL-04	Monthly Email Volume	Alta	Pendiente
+VOL-05	Average Daily Email Volume	Alta	Pendiente
+VOL-06	Incoming vs Outgoing Distribution (%)	Alta	Pendiente
+VOL-07	Incoming / Outgoing Ratio	Alta	Pendiente
+VOL-08	Email Volume Evolution (%)	Alta	Pendiente
+VOL-09	Maximum Daily Email Volume	Alta	Pendiente
+VOL-10	Minimum Daily Email Volume	Alta	Pendiente
+Todos estos indicadores deberían poder desarrollarse con la información que ya tenemos, aunque algunos requieren definir cómo tratar los días sin actividad y los períodos incompletos.
+B. Temporal Distribution & Workload Analysis
+Objetivo: identificar patrones de actividad que puedan ayudar a organizar recursos y comprender la distribución de la carga de trabajo.
+
+Esta familia me parece particularmente interesante desde el punto de vista de negocio.
+ID	KPI	Factibilidad
+TMP-01	Email Volume by Day of Week	Alta
+TMP-02	Email Volume by Hour	Alta
+TMP-03	Email Volume by Time Slot	Alta
+TMP-04	Peak Activity Day	Alta
+TMP-05	Peak Activity Hour	Alta
+TMP-06	Business Hours vs Outside Business Hours	Alta, con configuración
+TMP-07	Weekday vs Weekend Activity	Alta
+TMP-08	Hourly Activity Heatmap	Alta
+TMP-09	Average Volume by Day of Week	Alta
+TMP-10	Average Volume by Hour	Alta
+Por ejemplo, podríamos construir una matriz de actividad utilizando una Pivot Table y formato condicional.
+
+Ejemplo ilustrativo con datos ficticios
+Hour	Mon	Tue	Wed	Thu	Fri
+08:00	12	8	15	9	11
+09:00	25	32	28	30	22
+10:00	41	38	45	37	32
+11:00	35	31	29	33	27
+12:00	9	12	8	10	7
+13:00	15	18	12	16	13
+14:00	32	29	35	31	25
+15:00	28	25	27	29	18
+16:00	19	17	21	20	12
+17:00	8	6	9	7	4
+Aplicando una escala de colores tendríamos un Activity Heatmap que permitiría identificar visualmente los momentos de mayor actividad.
+
+Este tipo de visualización podría resultar muy útil para un responsable de equipo.
+C. Sender & Recipient Analysis
+Objetivo: comprender el origen y destino de las comunicaciones.
+ID	KPI	Factibilidad
+SRC-01	Unique Senders	Alta
+SRC-02	Unique Recipients	A verificar
+SRC-03	Internal vs External Incoming Emails	Alta, con configuración
+SRC-04	Internal vs External Outgoing Emails	A verificar
+SRC-05	Email Volume by Sender Domain	Alta
+SRC-06	Top Sender Domains	Alta
+SRC-07	Average Emails per Sender	Alta
+SRC-08	Recurring Senders	Alta
+Aquí mantendría el principio de minimización de datos que planteaste desde el inicio del proyecto.
+
+Personalmente, priorizaría el análisis por dominio y la distinción entre comunicaciones internas y externas. Dejaría los rankings de direcciones individuales sujetos a una necesidad de negocio validada.
+D. Conversation & Response Analysis
+Objetivo: evaluar la gestión y seguimiento de las comunicaciones.
+
+Probablemente sea la familia de mayor interés para quienes solicitaron la herramienta, pero también es la que requiere mayor cuidado metodológico.
+ID	KPI	Factibilidad preliminar
+CON-01	Unique Conversations	Alta si ConversationID es consistente
+CON-02	Emails per Conversation	Alta
+CON-03	Incoming-Only Conversations	Alta
+CON-04	Outgoing-Only Conversations	Alta
+CON-05	Bidirectional Conversations	Alta
+CON-06	Conversations with Subsequent Outgoing Activity	Media-alta
+CON-07	Average First Response Time	Condicionada
+CON-08	Median First Response Time	Condicionada
+CON-09	Conversations without Observed Response	Condicionada
+CON-10	Response Rate	Condicionada
+CON-11	Response within SLA (%)	Condicionada
+CON-12	Average Business Hours to Respond	Condicionada
+Para esta familia tendremos que realizar un pequeño milestone de investigación y validación.
+
+Por ejemplo, imaginemos una conversación.
+Time	Direction	ConversationID
+09:00	Incoming	ABC123
+09:15	Incoming	ABC123
+10:00	Outgoing	ABC123
+11:30	Incoming	ABC123
+14:00	Outgoing	ABC123
+Podemos determinar que hay cinco eventos correspondientes a una misma conversación.
+
+Pero tendremos que definir si queremos medir:
+- El tiempo hasta la primera respuesta de la conversación.
+- El tiempo hasta la respuesta a cada correo recibido.
+- El tiempo hasta la respuesta a cada grupo de correos consecutivos.
+- El tiempo total transcurrido.
+- El tiempo transcurrido dentro del horario laboral.
+Son indicadores diferentes.
+
+Además, compartir un ConversationID y observar un correo saliente posterior permite inferir una posible respuesta, pero no garantiza por sí solo que ese correo responda a un mensaje específico.
+E. Data Quality & Operational Monitoring
+Objetivo: controlar la fiabilidad de la herramienta y detectar problemas en la captura o transformación de datos.
+
+Esta familia tiene especial valor para IT y para quienes deban mantener la solución después de tu internship.
+ID	KPI	Factibilidad
+DQ-01	Total Recorded Events	Alta
+DQ-02	Duplicate Event IDs	Alta
+DQ-03	Missing Event IDs	Alta
+DQ-04	Missing Conversation IDs	Alta
+DQ-05	Missing Event Timestamps	Alta
+DQ-06	Invalid Email Addresses	Media-alta
+DQ-07	Latest Recorded Event	Alta
+DQ-08	Last Successful Data Refresh	A implementar
+DQ-09	Incoming and Outgoing Source Reconciliation	Alta
+DQ-10	Potential Data Capture Interruptions	Condicionada
+Estos indicadores podrían tener su propia hoja de control, separada del dashboard de negocio.
+
+Un período sin correos, por ejemplo, puede ser perfectamente normal. Para distinguirlo de una interrupción de captura necesitaríamos información adicional sobre la ejecución de los flujos.
+3. No necesitamos una Pivot Table por cada KPI
+Esto es importante para mantener el Excel organizado y facilitar su mantenimiento.
+
+Una misma tabla dinámica puede alimentar varios indicadores, gráficos y tarjetas del dashboard.
+
+Mi propuesta inicial sería la siguiente.
+Pivot Table	Name	Estado
+PT01	Total Email Activity	✅
+PT02	Daily Email Activity	✅
+PT03	Weekly Email Activity	Pendiente
+PT04	Monthly Email Activity	Pendiente
+PT05	Email Activity by Day of Week	Pendiente
+PT06	Email Activity by Hour	Pendiente
+PT07	Email Activity by Time Slot	Pendiente
+PT08	Business Hours Distribution	Pendiente
+PT09	Hourly Activity Heatmap	Pendiente
+PT10	Internal vs External Activity	Pendiente
+PT11	Email Activity by Domain	Pendiente
+PT12	Conversation Distribution	Pendiente
+PT13	Conversation Direction Classification	Pendiente
+PT14	First Response Time Analysis	Pendiente
+La numeración es provisional. Mantendremos los nombres y números que ya hayas asignado a las dos primeras tablas.
+
+Algunos KPI adicionales los calcularemos mediante fórmulas, Power Query o, si decidimos utilizar el Data Model, medidas DAX.
+
+Por ejemplo, PT02 podría alimentar simultáneamente:
+- Daily Email Volume.
+- Average Daily Email Volume.
+- Maximum Daily Email Volume.
+- Minimum Daily Email Volume.
+- Daily Activity Trend Chart.
+Para calcular correctamente los promedios y mínimos incluyendo días sin actividad, probablemente nos convenga incorporar una tabla calendario.
