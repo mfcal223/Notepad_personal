@@ -1,0 +1,227 @@
+Email KPI — Pivot Tables and Reporting Guide
+1. Overview
+The PivotTables developed within the Email KPI project are designed to support the analysis of incoming and outgoing email activity across monitored shared mailboxes.
+
+All current reporting PivotTables use the consolidated Email_Activity table as their common data source. This ensures consistency in data structure, temporal attributes, event identification and aggregation logic.
+
+The PivotTables are maintained within a dedicated Excel worksheet named Pivot Tables.
+
+2. General Reporting Principles
+The following principles apply to the PivotTables developed for this project:
+- All reporting PivotTables use Email_Activity as their primary data source.
+- Email event volumes are calculated by counting Event_ID.
+- The Direction attribute distinguishes incoming from outgoing email events.
+- The Mailbox attribute enables reporting at shared mailbox level.
+- Temporal analyses use the standardized date and time attributes.
+- Data quality controls are maintained separately in the Data Quality worksheet.
+- PivotTables must be refreshed following updates to the underlying data queries.
+At this stage, email volumes represent recorded email events rather than distinct conversations, resolved requests or individual workload measurements.
+
+3. PivotTable Inventory
+Reference	PivotTable name	Objective
+PT-02	Email Volume by Direction	Quantify incoming and outgoing email activity
+PT-03	Daily Email Activity	Analyse and compare daily email volumes
+PT-04	Weekly Email Volume	Compare email volumes across Monday–Sunday weeks
+PT-05	Monthly Email Volume	Compare email volumes across calendar months
+
+Historical reference — PT-01
+The initial PT-01 PivotTable was created using Incoming_Processed to validate the preparation of incoming email data and its daily aggregation.
+
+Following the creation of Email_Activity, this initial validation table was superseded by PT-03, which provides a unified analysis of incoming and outgoing email activity.
+
+4. PT-02 — Email Volume by Direction
+
+Objective
+This PivotTable provides an overview of the total volume of incoming and outgoing email events recorded across the monitored shared mailboxes.
+
+It also serves as a reconciliation mechanism to verify that the individual incoming and outgoing record counts have been preserved following data integration.
+
+Configuration
+Attribute	Configuration
+Reference	PT-02
+Data source	Email_Activity
+Worksheet	Pivot Tables
+Aggregation method	Count of Event_ID
+Value display name	Email Volume
+
+PivotTable field mapping
+Area	Field
+Filters	Mailbox
+Columns	Not used
+Rows	Direction
+Values	Count of Event_ID
+
+Expected output
+Direction	Email Volume
+Incoming	36
+Outgoing	7
+Grand Total	43
+Illustrative output based on the record counts observed during the initial data integration milestone.
+
+Analytical capabilities
+This PivotTable enables:
+- Measurement of total recorded email activity.
+- Comparison of incoming and outgoing email volumes.
+- Analysis of email volumes for individual shared mailboxes.
+- Validation of incoming and outgoing record counts against the source datasets.
+
+Validation criteria
+When no filters are applied:
+- The Incoming count should match the total number of incoming records.
+- The Outgoing count should match the total number of outgoing records.
+- The Grand Total should match the total number of records in Email_Activity, provided all Event_ID values are populated.
+
+Limitations
+The comparison between incoming and outgoing volumes does not establish a relationship between individual messages and their responses.
+
+A higher incoming volume than outgoing volume does not necessarily indicate that emails remain unanswered.
+
+5. PT-03 — Daily Email Activity
+
+Objective
+This PivotTable provides a chronological analysis of incoming and outgoing email activity, enabling the comparison of daily email volumes across monitored shared mailboxes.
+
+It supports the identification of activity patterns, fluctuations and periods of increased or decreased email traffic.
+
+Configuration
+Attribute	Configuration
+Reference	PT-03
+Data source	Email_Activity
+Worksheet	Pivot Tables
+Aggregation method	Count of Event_ID
+Time granularity	Daily
+Date attribute	EventDay
+
+PivotTable field mapping
+Area	Field
+Filters	Mailbox, Check_Date
+Columns	Direction
+Rows	EventDay
+Values	Count of Event_ID
+
+Filtering rules
+Filter	Default selection	Purpose
+Mailbox	All	Include all monitored shared mailboxes
+Check_Date	Valid	Exclude records with missing or invalid timestamps
+Dates are displayed in chronological order without additional automatic grouping, preserving the intended daily granularity.
+
+Analytical capabilities
+This PivotTable enables:
+- Measurement of daily incoming email volumes.
+- Measurement of daily outgoing email volumes.
+- Direct comparison of both directions.
+- Identification of days with increased email activity.
+- Observation of email traffic trends over time.
+- Shared mailbox-specific daily analysis.
+
+Validation criteria
+The Grand Total should match PT-02 when:
+- The same mailbox filters are applied.
+- No additional date filters are applied.
+- All records contain valid timestamps.
+- All event identifiers are populated.
+Differences caused by missing or invalid timestamps should be explainable through the corresponding data quality controls.
+
+Limitations
+Only dates represented in the source dataset are displayed. An absent date does not necessarily establish that no email activity occurred, particularly if data collection was interrupted or incomplete.
+
+Furthermore, the reporting start date defined in the Configuration worksheet is not automatically applied to this PivotTable by the current field configuration.
+
+The daily activity analysis does not measure response times, conversation resolution or service-level compliance.
+
+6. PT-04 — Weekly Email Volume
+
+Objective
+Compare incoming and outgoing email volumes by calendar week across monitored shared mailboxes.
+
+Configuration
+Attribute	Configuration
+Reference	PT-04
+Data source	Email_Activity
+Worksheet	Pivot Tables
+Aggregation method	Count of Event_ID
+Time granularity	Weekly
+Date attribute	WeekStart
+
+PivotTable field mapping
+Area	Field
+Columns	Direction
+Rows	WeekStart
+Values	Count of Event_ID
+
+Filtering and grouping rules
+Each row starts on Monday and includes events through Sunday. A week spanning two months or years retains the date of its Monday.
+Sort WeekStart in ascending order without additional date grouping. For comparisons with PT-03, verify that the mailbox selection, timestamp validity criteria and date range match.
+
+Analytical capabilities
+- Compare incoming and outgoing volumes from week to week.
+- Use PT-03 to investigate which dates contributed to a weekly increase.
+
+Validation criteria
+- Compare each row with the sum of PT-03 daily counts for the same period, separately for Incoming and Outgoing.
+- Reconcile both direction totals and the Grand Total with PT-02 using the same event population.
+
+Validation status
+The displayed start dates were confirmed to be Mondays. The Grand Total matched PT-02.
+
+Limitations
+The first and last weeks may cover fewer than seven days. A week that crosses a month boundary contributes to two calendar months in PT-05, so summing weekly rows by their start month can produce a different monthly total.
+
+7. PT-05 — Monthly Email Volume
+
+Objective
+Compare incoming and outgoing email volumes by calendar month across monitored shared mailboxes.
+
+Configuration
+Attribute	Configuration
+Reference	PT-05
+Data source	Email_Activity
+Worksheet	Pivot Tables
+Aggregation method	Count of Event_ID
+Time granularity	Monthly
+Date attribute	MonthStart
+
+PivotTable field mapping
+Area	Field
+Columns	Direction
+Rows	MonthStart
+Values	Count of Event_ID
+
+Filtering and grouping rules
+Each row represents one calendar month. MonthStart stores the first day of that month. Use mmm yyyy to display the month and year while retaining the date value.
+Sort MonthStart in ascending order without additional date grouping. For comparisons with PT-03, verify that the mailbox selection, timestamp validity criteria and date range match.
+
+Analytical capabilities
+- Compare incoming and outgoing volumes across calendar months.
+- Identify the busiest month once comparable months are available.
+
+Validation criteria
+- Compare each row with the sum of PT-03 daily counts for the same period, separately for Incoming and Outgoing.
+- Reconcile both direction totals and the Grand Total with PT-02 using the same event population.
+
+Validation status
+Partial validation. The available events covered December 2026 only. The single monthly row was consistent with that coverage. Once January data is available, check that December and January appear as separate rows in chronological order and reconcile each month against PT-03.
+
+Limitations
+A single month provides no basis for a trend or peak comparison. Check coverage before comparing partial months with complete months.
+
+8. PivotTable Maintenance
+The following guidelines should be followed when maintaining or extending the reporting worksheet:
+- Use Email_Activity as the source for new general email activity analyses.
+- Use the named Excel table rather than a fixed cell range.
+- Verify that the underlying Power Query refresh has completed before validating refreshed PivotTable results.
+- Maintain consistent aggregation methods and filtering rules.
+- Leave sufficient space between PivotTables to accommodate future expansion.
+- Document changes to PivotTable configurations, source fields and calculation methods.
+New PivotTables should be assigned a unique reference and documented using the same structure as PT-02 through PT-05.
+
+9. Summary
+The four active reporting PivotTables provide the foundation for descriptive analysis of email activity across monitored shared mailboxes.
+Analytical question	PivotTable
+How many incoming emails have been recorded?	PT-02
+How many outgoing emails have been recorded?	PT-02
+How does email volume vary from one day to another?	PT-03
+How do daily incoming and outgoing volumes compare?	PT-03
+How much email activity is associated with a specific mailbox?	PT-02 / PT-03
+How does email volume vary from week to week?	PT-04
+How do monthly incoming and outgoing volumes compare?	PT-05

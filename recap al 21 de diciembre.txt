@@ -72,6 +72,9 @@ TC-08	Correo saliente que no responde a ningún correo entrante.
 TC-09	Correo en el límite exacto del inicio del reporting.
 TC-10	Correo durante un cambio de horario estacional.
 
+=======================
+
+
 Roadmap que te propondría a partir de ahora
 01
 
