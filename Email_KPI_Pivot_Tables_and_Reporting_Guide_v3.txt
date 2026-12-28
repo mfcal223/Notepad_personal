@@ -6,7 +6,8 @@ The PivotTables developed within the Email KPI project are designed to support t
 
 All current reporting PivotTables use the consolidated Email_Activity table as their common data source. This ensures consistency in data structure, temporal attributes, event identification and aggregation logic.
 
-The PivotTables are maintained within a dedicated Excel worksheet named Pivot Tables.
+The reporting PivotTables are primarily maintained within a dedicated Excel worksheet named Pivot Tables. Due to its horizontal expansion requirements and visualization purpose, the Hourly Activity Heatmap is maintained in a separate worksheet named Hourly_Activity_Heatmap.
+
 
 2. General Reporting Principles
 The following principles apply to the PivotTables developed for this project:
@@ -33,6 +34,7 @@ PT-05	Monthly Email Volume	Compare calendar months
 PT-06	Email Volume by Day of Week	Identify the busiest weekday
 PT-07	Email Volume by Hour	Identify the busiest hour of the day
 PT-08	Email Volume by Mailbox	Compare shared mailbox volumes
+PT-09	Hourly Activity Heatmap	Identify email activity patterns by weekday and hour of the day
 
 Historical reference — PT-01
 The initial PT-01 PivotTable was created using Incoming_Processed to validate the preparation of incoming email data and its daily aggregation.
@@ -298,6 +300,135 @@ Configuration documented. Reconciliation with PT-02 awaits confirmation. Test se
 Limitations
 One mailbox cannot support comparisons between departments. Differences in activity may reflect mailbox purpose and monitoring coverage.
 
+11. PT-09 — Hourly Activity Heatmap
+Objective
+Identify recurring email activity patterns by combining the day of the week and the hour of the day within a single visual representation.
+
+The heatmap supports the identification of periods of higher and lower email activity and provides additional insight into the temporal distribution of incoming and outgoing communications.
+Configuration
+Attribute	Configuration
+Reference	PT-09
+PivotTable Name	PT09_HourlyActivityHeatmap
+Data source	Email_Activity
+Worksheet	Hourly_Activity_Heatmap
+Aggregation method	Count of Event_ID
+Visualization method	Conditional Formatting – 2-Color Scale
+A dedicated worksheet was created to accommodate the potential expansion of the PivotTable across 24 hourly columns and seven weekdays, while maintaining sufficient space for labels, filters and grand totals.
+PivotTable field mapping
+Area	Field
+Filters	Mailbox (All), Direction (All), Check_Date (Valid)
+Columns	EventHour
+Rows	DayOfWeekNumber, then DayOfWeekName
+Values	Count of Event_ID
+Layout and grouping
+- Sort DayOfWeekNumber in ascending order, from 1 (Monday) to 7 (Sunday).
+- Sort EventHour numerically in ascending order, from 0 to 23.
+- Display row fields in tabular form.
+- Disable subtotals.
+- Retain row and column grand totals for validation purposes.
+- Apply the custom number format 00":00" to hourly column labels.
+- Preserve the original integer values of EventHour in the source dataset.
+- Leave empty intersections blank.
+Each cell represents the number of email events recorded during a specific hour of a specific weekday across the selected reporting period.
+
+For example, the intersection between Monday and 09:00 represents all selected email events recorded on Mondays between 09:00 and 09:59:59.
+Conditional formatting configuration
+A dynamic two-colour scale is applied to the PivotTable data area to provide a visual representation of email activity intensity.
+Parameter	Configuration
+Rule Type	Format all cells based on their values
+Format Style	2-Color Scale
+Minimum Type	Lowest Value
+Minimum Colour	Blue – Accent 5 – Lighter 80%
+Maximum Type	Highest Value
+Maximum Colour	Blue – Accent 5 – Lighter 25%
+Font Colour	Automatic (Black)
+Rule Scope	DayOfWeekName × EventHour
+The conditional formatting rule is configured using the following PivotTable-specific scope:
+All cells showing "Count of Event_ID" values for "DayOfWeekName" and "EventHour".
+
+This configuration is intended to allow the formatting rule to accommodate changes in the PivotTable dimensions following data refreshes and filter selections.
+
+Grand totals are excluded from the colour scale to prevent aggregated values from distorting the visual distribution of individual data cells.
+Visual design considerations
+A sequential blue colour scale was selected to represent increasing levels of email activity.
+
+Lighter shades indicate lower recorded volumes, while darker shades indicate higher recorded volumes.
+
+The maximum colour intensity was adjusted during implementation to improve the contrast between the cell background and the default black font.
+
+The colour scale represents activity volume and carries no inherent positive or negative performance assessment.
+
+Empty cells are retained without colour formatting to distinguish intersections without recorded events from intersections containing low activity volumes.
+Dynamic filtering
+The Direction filter allows the heatmap to display three analytical perspectives:
+- Combined incoming and outgoing email activity.
+- Incoming email activity only.
+- Outgoing email activity only.
+The Mailbox filter allows the same analysis to be performed for individual monitored shared mailboxes or across all available mailboxes.
+
+The Check_Date filter is restricted to Valid records to ensure that only events with valid timestamps are included in the temporal analysis.
+Analytical capabilities
+The Hourly Activity Heatmap supports:
+- Identification of peak activity periods.
+- Identification of recurring intraday activity patterns.
+- Comparison of hourly distributions across weekdays.
+- Identification of periods with limited recorded activity.
+- Comparison of incoming and outgoing activity patterns through filtering.
+- Support for future operational planning and workload distribution analysis.
+The heatmap complements PT-06 and PT-07 by combining both temporal dimensions within a single analytical view.
+Validation criteria
+The following controls should be performed using consistent filtering conditions across all relevant PivotTables.
+Verification	Expected result
+Weekday order	Monday to Sunday
+Hourly order	Chronological order from 00:00 to 23:00
+Row totals	Consistent with PT-06
+Column totals	Consistent with PT-07
+Grand Total	Consistent with PT-03, PT-06 and PT-07
+Incoming volume	Consistent with the corresponding incoming totals
+Outgoing volume	Consistent with the corresponding outgoing totals
+Blank row and column labels	None
+Colour intensity	Increases with recorded email volume
+Grand Total formatting	Excluded from the colour scale
+Data readability	Numerical values remain legible across the colour scale
+Refresh behaviour	Formatting and chronological order are preserved
+Dynamic expansion	Newly appearing weekdays and hours inherit the formatting rule
+Validation status
+The initial implementation was reviewed using the available email activity records from the IT shared mailbox.
+
+The following observations were recorded:
+- Four weekdays were displayed, corresponding to Monday, Tuesday, Wednesday and Friday.
+- Ten hourly columns were displayed.
+- The displayed weekdays were consistent with the available source data.
+- No blank row or column labels were identified.
+- Row and column totals appeared consistent with the corresponding reference PivotTables during the initial visual inspection.
+- The conditional formatting rule was successfully implemented.
+- The maximum colour intensity was adjusted to improve numerical readability.
+Due to the limited volume and variability of the available records, the dynamic behaviour of the colour scale could only be partially assessed.
+
+Additional validation will be required as the monitored dataset increases.
+Limitations
+The current heatmap represents accumulated email volumes over the selected reporting period.
+
+The following limitations should be considered when interpreting the results:
+- Weekdays and hours without recorded activity may be absent from the PivotTable.
+- Empty intersections indicate that no events were counted for the corresponding combination. Continuous monitoring coverage cannot be inferred from empty cells alone.
+- Some weekdays may occur more frequently than others within the selected reporting period.
+- Higher accumulated volumes do not necessarily indicate higher average activity per weekday occurrence.
+- The dynamic colour scale is relative to the displayed values. Identical colours across different filter selections may represent different absolute volumes.
+- Email activity volume alone does not establish individual workload, operational efficiency or resource requirements.
+- Limited data availability may reduce the ability to identify representative activity patterns.
+Pending validation and future improvements
+The following items may be addressed once a larger and more representative dataset becomes available:
+- Validation of automatic expansion to newly recorded weekdays and hours.
+- Validation of conditional formatting persistence following data refreshes.
+- Further assessment of colour scale behaviour under different filtering conditions.
+- Formal reconciliation of all row and column totals.
+- Evaluation of a fixed seven-day, 24-hour matrix.
+- Evaluation of normalized average activity per weekday and hour.
+- Evaluation of a standardized colour scale for comparisons across reporting periods and mailboxes.
+
+
+
 11. PivotTable Maintenance
 
 - Use the named Email_Activity table for new analyses. Leave room for expansion and assign a unique reference to each table.
@@ -307,6 +438,12 @@ One mailbox cannot support comparisons between departments. Differences in activ
 - If totals differ, check refresh completion, filters, missing Event_ID values and Check_Date results in the Data Quality worksheet before changing calculations.
 - Recheck weekday order and hourly formatting after refresh. Record changes to fields, filters and calculation methods.
 - When calculating peak indicators, exclude Grand Total from the candidate rows and report all ties. The PivotTables supply counts for these calculations.
+
+- For PT-09, verify that row totals remain consistent with PT-06 and column totals remain consistent with PT-07 under equivalent filtering conditions.
+- Verify that the heatmap conditional formatting rule remains associated with the PivotTable fields and correctly accommodates newly appearing weekdays and hours.
+- Ensure that grand totals remain excluded from the heatmap colour scale.
+- Verify numerical readability and colour contrast following formatting changes.
+- Review heatmap colour scale behaviour before comparing different reporting periods or monitored mailboxes.
 
 12. Summary
 

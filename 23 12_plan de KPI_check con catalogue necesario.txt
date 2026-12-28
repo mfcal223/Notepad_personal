@@ -162,3 +162,92 @@ Por ejemplo, PT02 podría alimentar simultáneamente:
 - Minimum Daily Email Volume.
 - Daily Activity Trend Chart.
 Para calcular correctamente los promedios y mínimos incluyendo días sin actividad, probablemente nos convenga incorporar una tabla calendario.
+
+
+===================
+
+Actualizacion al 28/12
+
+Pivot Tables desarrolladas
+Tomando como referencia la última versión de la documentación, tenemos lo siguiente.
+Referencia	Pivot Table	Estado
+PT01	Initial Validation Table	Retirada
+PT02	Email Volume by Direction	✅
+PT03	Daily Email Activity	✅
+PT04	Weekly Email Volume	✅
+PT05	Monthly Email Volume	✅
+PT06	Email Volume by Day of Week	✅
+PT07	Email Volume by Hour	✅
+PT08	Email Volume by Mailbox	✅*
+PT09	Hourly Activity Heatmap	⬜
+
+¿Qué KPI podemos obtener actualmente?
+Con las tablas existentes ya tenemos una base bastante sólida.
+KPI	Fuente	Situación
+Total Email Volume	PT02	Disponible
+Incoming Email Volume	PT02	Disponible
+Outgoing Email Volume	PT02	Disponible
+Daily Email Volume	PT03	Disponible
+Weekly Email Volume	PT04	Disponible
+Monthly Email Volume	PT05	Disponible
+Email Volume by Weekday	PT06	Disponible
+Email Volume by Hour	PT07	Disponible
+Email Volume by Mailbox	PT08	Disponible
+Incoming vs Outgoing Distribution (%)	PT02	Requiere cálculo
+Incoming / Outgoing Ratio	PT02	Requiere cálculo
+Average Daily Volume	PT03	Requiere definir denominador
+Peak Activity Day	PT06	Requiere cálculo
+Peak Activity Hour	PT07	Requiere cálculo
+Hourly Activity Heatmap	PT09	Pendiente
+Por ejemplo, PT06 nos permite ver cuántos correos se registraron cada día de la semana. Todavía debemos implementar el cálculo que identifique automáticamente el día con mayor actividad y lo muestre en una KPI Card.
+
+¿Por qué construir ahora un Heatmap?
+Porque ya tenemos absolutamente todos los campos necesarios para hacerlo.
+
+Recordá que incorporamos en Power Query las columnas:
+- DayOfWeekNumber
+- DayOfWeekName
+- EventHour
+Ya hemos utilizado las dos primeras en PT06 y la tercera en PT07.
+
+El siguiente paso lógico es cruzarlas.
+Tabla	Pregunta que responde
+PT06	¿Qué día de la semana tiene mayor actividad?
+PT07	¿A qué hora del día hay mayor actividad?
+PT09	¿En qué combinación de día y hora se concentra la actividad?
+Esto último puede revelar patrones que las otras dos tablas, analizadas individualmente, no permiten identificar.
+Ejemplo conceptual de un Activity Heatmap
+Con datos completamente ficticios y mostrando solamente algunas horas:
+Day	08:00	09:00	10:00	11:00	12:00	13:00	14:00	15:00
+Monday	🟨 12	🟥 35	🟥 42	🟧 24	🟩 5	🟩 4	🟨 14	🟧 22
+Tuesday	🟩 6	🟧 21	🟧 25	🟨 15	🟩 3	🟩 6	🟨 13	🟨 17
+Wednesday	🟩 8	🟨 14	🟧 26	🟨 18	🟩 4	🟩 2	🟧 21	🟨 12
+Thursday	🟩 5	🟨 18	🟨 16	🟧 20	🟩 6	🟩 5	🟨 15	🟩 9
+Friday	🟨 11	🟧 22	🟨 19	🟨 12	🟩 4	🟩 2	🟩 6	🟩 3
+En Excel utilizaremos una escala de colores mediante Conditional Formatting. Personalmente, para el dashboard corporativo, elegiría una escala secuencial de azules, de muy claro a azul oscuro.
+
+Este análisis formará parte del Dashboard 02 — Activity Patterns & Workload que habíamos planificado.
+
+Hay que tener presente que inicialmente estaremos midiendo volumen acumulado. Cuando tengamos suficiente histórico podremos evaluar una versión normalizada por cantidad de ocurrencias de cada día de la semana.
+4. ¿Cómo propongo continuar el proyecto?
+Haría un pequeño ajuste al orden de nuestro plan de trabajo original.
+Etapa	Actividad	Estado
+01	Data Collection & Storage	🟢 Implementado
+02	Data Quality & Configuration	🟡 Avanzado
+03	Data Preparation & Integration	🟢 Implementado
+04	Volume Pivot Tables	🟢 Implementado
+05	Temporal Distribution Pivot Tables	🟡 En curso
+06	Activity Heatmap	🔵 Siguiente
+07	KPI Calculations	⬜
+08	Dashboard 01 — Email Activity Overview	⬜
+09	Dashboard 02 — Activity Patterns & Workload	⬜
+10	Conversation & Response Analysis	⬜
+11	Dashboard 03 — Conversation & Responsiveness	⬜
+12	Refresh Automation & Deployment Validation	🟡 En investigación
+Dejaría para una etapa posterior las clasificaciones adicionales que requieren establecer reglas de negocio.
+- Business Hours / Outside Business Hours.
+- Time Slots.
+- Internal / External Communications.
+- Working Days / Non-working Days.
+- SLA Compliance.
+Podemos avanzar con las visualizaciones existentes mientras se definen esas reglas.
