@@ -455,3 +455,4 @@ How do calendar months compare?	PT-05
 Which weekday accumulated the most events?	PT-06
 Which hour of the day accumulated the most events?	PT-07
 How much activity did each shared mailbox record?	PT-08
+At what times during the week is email activity highest?	PT-09

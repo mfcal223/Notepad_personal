@@ -1,0 +1,48 @@
+KPI Calculations
+-------------
+
+Propongo trabajar en tres bloques.
+
+Bloque A — Volume & Distribution
+KPI ID	KPI Name	Source	Calculation
+VOL-01	Total Email Volume	PT02	Direct retrieval
+VOL-01a	Incoming Email Volume	PT02	Direct retrieval
+VOL-01b	Outgoing Email Volume	PT02	Direct retrieval
+VOL-06a	Incoming Distribution	PT02	Incoming / Total
+VOL-06b	Outgoing Distribution	PT02	Outgoing / Total
+VOL-07	Incoming / Outgoing Ratio	PT02	Incoming / Outgoing
+Los sufijos a y b son una propuesta de subdivisión de los indicadores del catálogo original.
+
+Bloque B — Daily Volume Statistics
+KPI ID	KPI Name	Source
+VOL-05	Average Daily Email Volume	PT03
+VOL-09	Maximum Daily Email Volume	PT03
+VOL-10	Minimum Daily Email Volume	PT03
+VOL-08	Email Volume Evolution (%)	PT03 / PT04 / PT05
+Aquí tendremos que tomar algunas decisiones metodológicas sobre los días sin actividad, los fines de semana y los períodos incompletos.
+
+Bloque C — Peak Activity
+KPI ID	KPI Name	Source
+TMP-04	Peak Activity Day	PT06
+TMP-05	Peak Activity Hour	PT07
+También podremos evaluar la incorporación de un indicador de Peak Activity Day & Hour Combination utilizando PT09.
+
+
+¿Cómo recuperaremos la información de las Pivot Tables?
+Vamos a utilizar una función de Excel que creo que te va a resultar particularmente interesante.
+GETPIVOTDATA
+Esta función permite recuperar valores de una Pivot Table utilizando sus campos y elementos.
+
+
+--------------
+
+
+Bloque A
+
+KPI ID	KPI Name	Value	Unit	Source	Calculation Method	Classification
+VOL-001	Incoming Email Volume		Emails	PT-02	Direct retrieval	Catalogue KPI
+VOL-002	Outgoing Email Volume		Emails	PT-02	Direct retrieval	Catalogue KPI
+	Total Email Volume		Emails	PT-02	Direct retrieval	Catalogue Candidate
+	Incoming Email Share		%	PT-02	Incoming / Total	Catalogue Candidate
+	Outgoing Email Share		%	PT-02	Outgoing / Total	Catalogue Candidate
+	Incoming / Outgoing Ratio		Ratio	PT-02	Incoming / Outgoing	Plan Proposal

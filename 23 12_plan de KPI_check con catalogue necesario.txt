@@ -179,7 +179,7 @@ PT05	Monthly Email Volume	✅
 PT06	Email Volume by Day of Week	✅
 PT07	Email Volume by Hour	✅
 PT08	Email Volume by Mailbox	✅*
-PT09	Hourly Activity Heatmap	⬜
+PT09	Hourly Activity Heatmap	✅
 
 ¿Qué KPI podemos obtener actualmente?
 Con las tablas existentes ya tenemos una base bastante sólida.
@@ -251,3 +251,4 @@ Dejaría para una etapa posterior las clasificaciones adicionales que requieren 
 - Working Days / Non-working Days.
 - SLA Compliance.
 Podemos avanzar con las visualizaciones existentes mientras se definen esas reglas.
+
