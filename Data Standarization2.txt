@@ -287,3 +287,51 @@ The resulting dataset provides:
 - Support for reporting across multiple shared mailboxes.
 - A foundation for continuous integration quality monitoring.
 The next phase will focus on validating the dataset through comparative PivotTables and developing the required email activity indicators.
+
+-------------
+
+En este caso, solamente tenés que realizar cuatro modificaciones, todas dentro de la parte correspondiente a Data Integration.
+1. AGREGAR — Section 3.1
+Ubicación: después de 3. Record Identification y antes de 4. Final Data Schema.
+3.1 Weekday Attributes Added After Integration
+After the Append operation, two custom columns were added to Email_Activity using EventDay. Both directions use the same calculation. The Processed and Standardized queries remain unchanged.
+Column	Power Query M formula
+DayOfWeekNumber	Date.DayOfWeek([EventDay], Day.Monday) + 1
+DayOfWeekName	"Date.DayOfWeekName([EventDay], ""en-GB"")"
+Day.Monday sets Monday to zero. Adding 1 gives Monday = 1 through Sunday = 7, consistent with WeekStart. The en-GB culture keeps the names in English across regional settings.
+
+PT-06 — Email Volume by Day of Week uses DayOfWeekNumber as the first row field in ascending order and DayOfWeekName as the second. For example, 23 December 2026 maps to 3 and Wednesday.
+2. MODIFICAR — Section 4. Final Data Schema
+A. Reemplazar la primera oración
+Texto original:
+The Email_Activity query contains 16 columns.
+
+Texto actualizado:
+The Email_Activity query now contains 18 columns.
+
+B. Agregar dos filas a la tabla existente
+Ubicación: inmediatamente después de EventHour y antes de WeekStart.
+Column	Data Type	Description
+DayOfWeekNumber	Whole Number	Weekday sort order from Monday (1) to Sunday (7)
+DayOfWeekName	Text	Full English weekday name derived from EventDay
+El resto de la tabla permanece sin modificaciones.
+3. MODIFICAR — Section 6. Initial Validation Results
+En la tabla de resultados de validación, modificar únicamente la siguiente fila.
+
+Original:
+Validation	Expected result	Observed result
+Final column count	16	16 — Passed
+Actualizada:
+Validation	Expected result	Observed result
+Initial column count (before weekday attributes)	16	16 — Passed
+Conservamos los valores originales porque corresponden a una validación realizada efectivamente durante el milestone inicial.
+4. AGREGAR — Section 6.1
+Ubicación: después de 6. Initial Validation Results y antes de 7. Issues Identified and Resolved.
+6.1 Validation After Adding Weekday Attributes
+The two new fields increased the column count from 16 to 18. After a manual refresh, both fields were available in the PivotTable field list and PT-02 through PT-05 remained functional. PT-06 retained weekday order after refresh and its totals matched PT-03.
+Resumen de modificaciones
+Section	Action
+3.1 Weekday Attributes Added After Integration	🟢 Add
+4. Final Data Schema	🟡 Modify sentence and add two rows
+6. Initial Validation Results	🟡 Modify one table cell
+6.1 Validation After Adding Weekday Attributes	🟢 Add
