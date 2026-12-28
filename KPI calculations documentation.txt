@@ -46,3 +46,147 @@ VOL-002	Outgoing Email Volume		Emails	PT-02	Direct retrieval	Catalogue KPI
 	Incoming Email Share		%	PT-02	Incoming / Total	Catalogue Candidate
 	Outgoing Email Share		%	PT-02	Outgoing / Total	Catalogue Candidate
 	Incoming / Outgoing Ratio		Ratio	PT-02	Incoming / Outgoing	Plan Proposal
+
+
+
+Entonces podemos dar por finalizada la implementación inicial de KC-01.
+
+También tomo nota de que incorporaste los identificadores VOL-011 a VOL-014 al catálogo. Asumiendo que mantuviste el orden de nuestra tabla, quedarían así:
+KPI ID	KPI Name
+VOL-011	Total Email Volume
+VOL-012	Incoming Email Share
+VOL-013	Outgoing Email Share
+VOL-014	Incoming / Outgoing Ratio
+Dejaremos la actualización de la documentación del catálogo para más adelante, como proponés.
+KC-02 — Daily Volume Statistics
+En este bloque vamos a comenzar a trabajar con indicadores estadísticos derivados de la actividad diaria.
+1. Indicadores que desarrollaremos
+KPI Name	Source	Calculation
+Average Daily Email Volume	PT-03	Arithmetic mean
+Maximum Daily Email Volume	PT-03	Maximum
+Minimum Daily Email Volume	PT-03	Minimum
+Además, considerando que queremos desarrollar una herramienta que permita analizar la carga de trabajo, propondría incorporar los siguientes indicadores.
+Additional KPI	Business purpose
+Median Daily Email Volume	Identify typical daily activity while reducing the influence of extreme values
+Average Daily Incoming Volume	Estimate average daily demand
+Average Daily Outgoing Volume	Estimate average daily communication output
+Los tres primeros ya aparecen en tu catálogo como NOT ASSESSED. Los tres últimos serían propuestas de ampliación.
+
+Pero antes de escribir las fórmulas, tenemos que resolver una cuestión metodológica importante.
+2. ¿Qué entendemos por Average Daily Email Volume?
+Imaginemos que tenemos el siguiente escenario ficticio durante una semana completa de monitorización.
+Day	Incoming	Outgoing	Total
+Monday	20	10	30
+Tuesday	15	5	20
+Wednesday	0	0	0
+Thursday	10	10	20
+Friday	20	10	30
+Saturday	0	0	0
+Sunday	0	0	0
+Total	65	35	100
+Tenemos tres maneras perfectamente válidas de calcular el promedio diario, dependiendo de la pregunta de negocio.
+A. Average per Active Day
+Consideramos únicamente los días en los que se registró al menos un correo.
+\[
+\frac{100}{4}=25
+\]
+Resultado: 25 emails/day
+
+Responde a la pregunta:
+
+How many emails are recorded on an average day with email activity?
+B. Average per Calendar Day
+Consideramos todos los días del período monitorizado, incluyendo fines de semana y días sin actividad.
+\[
+\frac{100}{7}=14.29
+\]
+Resultado: 14.29 emails/day
+
+Responde a la pregunta:
+
+How many emails are recorded per calendar day during the reporting period?
+C. Average per Business Day
+Consideramos exclusivamente la actividad registrada durante los días laborables, incluyendo aquellos sin actividad.
+\[
+\frac{100}{5}=20
+\]
+Resultado: 20 emails/business day
+
+Responde a la pregunta:
+
+How many emails are recorded on an average working day?
+
+En este ejemplo asumimos que no existen feriados y que la semana laboral comprende de lunes a viernes.
+3. ¿Por qué esto es importante para nuestro modelo?
+Porque nuestra PT-03 actual, con la configuración que hemos implementado, muestra los días que tienen eventos registrados.
+
+Si aplicáramos directamente AVERAGE sobre los totales diarios de PT-03, excluyendo el Grand Total, obtendríamos el primer indicador.
+
+Lo mismo ocurre con el mínimo.
+KPI	Active Days	Calendar Days	Business Days
+Average Daily Volume	25	14.29	20
+Maximum Daily Volume	30	30	30
+Minimum Daily Volume	20	0	0
+Median Daily Volume	25	0	20
+Observá cómo cambia la interpretación de los resultados utilizando exactamente los mismos datos de origen.
+
+Además, en nuestro proyecto existe otra dificultad que ya habíamos identificado durante la construcción del Heatmap.
+
+Un día sin registros puede representar distintas situaciones.
+- La casilla no recibió ni envió correos.
+- El flujo de Power Automate estuvo interrumpido.
+- La monitorización todavía no había comenzado.
+- El día está parcialmente monitorizado.
+- Los registros tienen timestamps inválidos.
+No podemos asumir automáticamente que todas esas situaciones equivalen a cero actividad.
+4. Mi recomendación para nuestro proyecto
+Dividiría KC-02 en dos etapas.
+KC-02A — Active Day Statistics
+Podemos implementarla con la información que ya tenemos disponible.
+KPI	Feasibility
+Average Email Volume per Active Day	✅ Available
+Maximum Daily Email Volume	✅ Available
+Minimum Email Volume per Active Day	✅ Available
+Median Email Volume per Active Day	✅ Available
+Average Incoming Volume per Active Day	✅ Available
+Average Outgoing Volume per Active Day	✅ Available
+Para mantener la comparabilidad, definiría Active Day como cualquier día que registre al menos un evento Incoming u Outgoing. Utilizaríamos el mismo conjunto de días para ambos promedios direccionales, contabilizando cero cuando una dirección no tenga eventos en un día activo.
+KC-02B — Calendar & Business Day Statistics
+Para esta etapa evaluaremos la creación de una Calendar Table, algo que ya habíamos contemplado en nuestro plan de trabajo original.
+KPI	Additional requirement
+Average Volume per Calendar Day	Calendar Table
+Average Volume per Business Day	Business calendar
+Days without Recorded Activity	Calendar Table
+Percentage of Active Days	Calendar Table
+Business Days without Activity	Business calendar
+Esto también nos permitirá aprovechar posteriormente nuestra hoja Configuration, donde ya tenemos los parámetros de Reporting Start Date y Reporting Start Time.
+
+Para interpretar los días sin registros necesitaremos, además, establecer criterios de cobertura de la monitorización.
+5. Comencemos con KC-02A
+Paso 1. Crear la estructura
+Continuaremos trabajando en la misma hoja KPI_Calculations.
+
+Como nuestros controles anteriores terminan en la fila 19, dejaremos la fila 20 vacía.
+
+En A21 escribí:
+
+KC-02A — Active Day Statistics
+
+En A23 comenzaremos la nueva tabla, manteniendo exactamente la misma estructura y formato que utilizamos en KC-01.
+Row	KPI ID	KPI Name	Value	Unit	Source	Calculation Method	Classification
+24		Average Email Volume per Active Day		Emails/day	PT-03	Average	Catalogue Candidate
+25		Maximum Daily Email Volume		Emails/day	PT-03	Maximum	Catalogue Candidate
+26		Minimum Email Volume per Active Day		Emails/day	PT-03	Minimum	Catalogue Candidate
+27		Median Email Volume per Active Day		Emails/day	PT-03	Median	Plan Proposal
+28		Average Incoming Volume per Active Day		Emails/day	PT-03	Average	Plan Proposal
+29		Average Outgoing Volume per Active Day		Emails/day	PT-03	Average	Plan Proposal
+Podés copiar directamente este contenido en A23.
+KPI ID	KPI Name	Value	Unit	Source	Calculation Method	Classification
+	Average Email Volume per Active Day		Emails/day	PT-03	Average	Catalogue Candidate
+	Maximum Daily Email Volume		Emails/day	PT-03	Maximum	Catalogue Candidate
+	Minimum Email Volume per Active Day		Emails/day	PT-03	Minimum	Catalogue Candidate
+	Median Email Volume per Active Day		Emails/day	PT-03	Median	Plan Proposal
+	Average Incoming Volume per Active Day		Emails/day	PT-03	Average	Plan Proposal
+	Average Outgoing Volume per Active Day		Emails/day	PT-03	Average	Plan Proposal
+
+Dejaría los identificadores vacíos hasta que actualicemos el catálogo.

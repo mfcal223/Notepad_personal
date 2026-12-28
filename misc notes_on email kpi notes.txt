@@ -1,0 +1,6 @@
+Observation — Automated Email Impact
+During the development and validation phase, 19 automatic out-of-office replies were received by the monitored shared mailbox, representing 34.55% of the recorded incoming email volume at the time of observation.
+
+This observation highlights the potential impact of automated communications on workload-related indicators.
+
+Until a reliable classification mechanism is implemented and validated, email volume indicators should be interpreted as recorded email activity and may include communications that do not require manual intervention.
