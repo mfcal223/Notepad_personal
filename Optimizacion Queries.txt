@@ -1642,4 +1642,284 @@ Será nuestra prueba de regresión antes de sustituir las queries originales.
 
 **Por ahora, implementá el código, verificá los tres checklists y cargá la tabla en una nueva hoja. Conservá intactas todas las queries originales.**
 
+```
+debi cambia el data type de MessageId a TExT
+```
+
+¡Sí, tenés mi OK! ✅
+
+Hiciste bien en cambiar `MessageID` de **Any (ABC123)** a **Text (ABC)**. Es un identificador y debe tratarse como texto, independientemente de los caracteres que contenga.
+
+Power Query probablemente haya agregado un Applied Step adicional llamado `Changed Type`. Es correcto. Cuando preparemos la versión definitiva del código M, incorporaremos explícitamente esa conversión.
+
+## Procedé con la carga
+
+1. **Home → Close & Load To...**
+2. Seleccioná **Table**.
+3. Seleccioná **New Worksheet**.
+4. Dejá desmarcado *Add this data to the Data Model*.
+5. Presioná **OK**.
+
+Renombrá la nueva hoja como `TEST_Email_Activity` y verificá en **Table Design → Table Name** que la tabla también tenga ese nombre.
+
+## Estado de la refactorización
+
+| Task | Status |
+|---|---|
+| AR-04.1 — TEST_Incoming | ✅ Validated |
+| AR-04.2 — TEST_Outgoing | ✅ Validated |
+| AR-04.3 — TEST_Email_Activity | ✅ Initial validation completed |
+| AR-04.4 — Dataset equivalence validation | 🔵 Next |
+| AR-04.5 — Production query replacement | ⬜ Pending |
+| AR-04.6 — Obsolete query removal | ⬜ Pending |
+
+Una vez cargada, realizaremos una **prueba de regresión automatizada** para comprobar que ambas versiones contienen los mismos registros y valores en sus 18 columnas, utilizando `Event_ID` como clave de comparación.
+
+Así podremos demostrar que la refactorización conserva los resultados originales sin tener que comparar manualmente más de mil celdas.
+
+=====
+
+¡Perfecto! Tenemos el primer resultado satisfactorio de nuestra prueba de regresión.
+
+| Dataset | Rows | Columns |
+|---|---:|---:|
+| Email_Activity | 62 | 18 |
+| TEST_Email_Activity | 62 | 18 |
+| Difference | 0 | 0 |
+
+Ahora debemos comprobar que los **1.116 valores de cada dataset** sean equivalentes.
+
+# AR-04.4 — Dataset Equivalence Validation
+
+Vamos a realizar una prueba de regresión automatizada utilizando fórmulas de Excel.
+
+En esta ocasión prefiero utilizar Excel en lugar de crear otra query, porque queremos comparar los resultados efectivamente cargados en ambas hojas.
+
+## 1. ¿Qué vamos a verificar?
+
+| Test ID | Validation | Expected Result |
+|---|---|---|
+| RT-01 | Record Count | PASS |
+| RT-02 | Column Count | PASS |
+| RT-03 | Column Names and Order | PASS |
+| RT-04 | Missing Event_ID | PASS |
+| RT-05 | Duplicate Event_ID | PASS |
+| RT-06 | Event_ID Matching | PASS |
+| RT-07 | Field-by-field Data Equivalence | PASS |
+
+Utilizaremos `Event_ID` como clave de identificación, de manera que el resultado de la comparación sea independiente del orden de las filas.
+
+# 2. Crear una hoja temporal
+
+Creá una nueva hoja llamada:
+
+`TEST_Regression`
+
+En A1 escribí:
+
+**Regression Testing — Email Activity Refactoring**
+
+En A3:
+
+**01 — Dataset Structure and Integrity**
+
+A partir de A5, copiá el siguiente contenido:
+
+```text
+Test ID	Validation	Original	Refactored	Status
+RT-01	Record Count
+RT-02	Column Count
+RT-03	Column Names and Order
+RT-04	Missing Event_ID
+RT-05	Duplicate Event_ID
+RT-06	Unmatched Event_ID
+```
+
+La tabla debería quedar así:
+
+| Row | A — Test ID | B — Validation | C — Original | D — Refactored | E — Status |
+|---|---|---|---|---|---|
+| 6 | RT-01 | Record Count | | | |
+| 7 | RT-02 | Column Count | | | |
+| 8 | RT-03 | Column Names and Order | | | |
+| 9 | RT-04 | Missing Event_ID | | | |
+| 10 | RT-05 | Duplicate Event_ID | | | |
+| 11 | RT-06 | Unmatched Event_ID | | | |
+
+# 3. Implementar los controles
+
+## RT-01 — Record Count
+
+**C6**
+
+```excel
+=ROWS(Email_Activity)
+```
+
+**D6**
+
+```excel
+=ROWS(TEST_Email_Activity)
+```
+
+**E6**
+
+```excel
+=IF(C6=D6,"PASS","FAIL")
+```
+
+## RT-02 — Column Count
+
+**C7**
+
+```excel
+=COLUMNS(Email_Activity)
+```
+
+**D7**
+
+```excel
+=COLUMNS(TEST_Email_Activity)
+```
+
+**E7**
+
+```excel
+=IF(AND(C7=18,D7=18),"PASS","FAIL")
+```
+
+## RT-03 — Column Names and Order
+
+En este caso queremos comprobar que los encabezados sean exactamente iguales y se encuentren en el mismo orden.
+
+**C8**
+
+```excel
+=COLUMNS(Email_Activity[#Headers])
+```
+
+**D8**
+
+```excel
+=SUMPRODUCT(--EXACT(Email_Activity[#Headers],TEST_Email_Activity[#Headers]))
+```
+
+**E8**
+
+```excel
+=IF(C8=D8,"PASS","FAIL")
+```
+
+La función `EXACT` nos permite detectar también diferencias entre mayúsculas y minúsculas, algo especialmente relevante después del problema que tuvimos con `ToEmaIL`.
+
+## RT-04 — Missing Event_ID
+
+**C9**
+
+```excel
+=COUNTBLANK(Email_Activity[Event_ID])
+```
+
+**D9**
+
+```excel
+=COUNTBLANK(TEST_Email_Activity[Event_ID])
+```
+
+**E9**
+
+```excel
+=IF(AND(C9=0,D9=0),"PASS","FAIL")
+```
+
+## RT-05 — Duplicate Event_ID
+
+Utilizaremos la misma lógica que implementamos en Data Quality.
+
+**C10**
+
+```excel
+=SUMPRODUCT((Email_Activity[Event_ID]<>"")*(COUNTIF(Email_Activity[Event_ID],Email_Activity[Event_ID])>1))
+```
+
+**D10**
+
+```excel
+=SUMPRODUCT((TEST_Email_Activity[Event_ID]<>"")*(COUNTIF(TEST_Email_Activity[Event_ID],TEST_Email_Activity[Event_ID])>1))
+```
+
+**E10**
+
+```excel
+=IF(AND(C10=0,D10=0),"PASS","FAIL")
+```
+
+## RT-06 — Unmatched Event_ID
+
+Este control es especialmente importante.
+
+Vamos a verificar que cada identificador presente en el dataset original exista también en el refactorizado y viceversa.
+
+**C11 — Original records missing from refactored dataset**
+
+```excel
+=SUMPRODUCT(--(COUNTIF(TEST_Email_Activity[Event_ID],Email_Activity[Event_ID])=0))
+```
+
+**D11 — Refactored records missing from original dataset**
+
+```excel
+=SUMPRODUCT(--(COUNTIF(Email_Activity[Event_ID],TEST_Email_Activity[Event_ID])=0))
+```
+
+**E11**
+
+```excel
+=IF(AND(C11=0,D11=0),"PASS","FAIL")
+```
+
+# 4. Resultados esperados
+
+| Test ID | Validation | Original | Refactored | Status |
+|---|---|---:|---:|---|
+| RT-01 | Record Count | 62 | 62 | PASS |
+| RT-02 | Column Count | 18 | 18 | PASS |
+| RT-03 | Column Names and Order | 18 | 18 | PASS |
+| RT-04 | Missing Event_ID | 0 | 0 | PASS |
+| RT-05 | Duplicate Event_ID | 0 | 0 | PASS |
+| RT-06 | Unmatched Event_ID | 0 | 0 | PASS |
+
+Podés aplicar el mismo formato condicional verde y rojo que utilizamos en los controles de KC-01.
+
+---
+
+# 5. ¿Qué quedará por verificar?
+
+Si estos seis controles son satisfactorios, habremos demostrado que ambas tablas tienen la misma estructura y el mismo conjunto de identificadores únicos.
+
+Todavía nos faltará comprobar que cada registro conserve exactamente sus valores correspondientes.
+
+Para eso construiremos una segunda sección en esta misma hoja.
+
+**02 — Field-by-field Data Equivalence**
+
+| Field | Records compared | Mismatches | Status |
+|---|---:|---:|---|
+| Sharepoint_ID | 62 | 0 | PASS |
+| Mailbox | 62 | 0 | PASS |
+| Direction | 62 | 0 | PASS |
+| FromEmail | 62 | 0 | PASS |
+| ToEmail | 62 | 0 | PASS |
+| EventDateTime | 62 | 0 | PASS |
+| EventDay | 62 | 0 | PASS |
+| EventTime | 62 | 0 | PASS |
+| EventHour | 62 | 0 | PASS |
+| ... | ... | ... | ... |
+
+Para esa segunda sección utilizaremos `XLOOKUP` y funciones de comparación que permitan distinguir valores vacíos, números y textos.
+
+**Por ahora implementemos RT-01 a RT-06.** Es importante que la unicidad y la correspondencia de los identificadores estén verificadas antes de utilizarlos como clave para comparar el resto de las columnas.
+
+
+=======
 
