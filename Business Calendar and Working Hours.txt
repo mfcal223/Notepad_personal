@@ -1,0 +1,1894 @@
+Próxima etapa — Business Calendar & Working Hours
+Esta etapa responde directamente a dos necesidades que ya teníamos identificadas en nuestro KPI Catalogue.
+Referencia	Área	Necesidad
+KC-02	Daily Statistics	Diferenciar días calendario, laborales y días sin actividad.
+KC-05	Temporal Classification	Identificar horarios laborales, fines de semana y feriados.
+También será una dependencia fundamental para los futuros cálculos de tiempos de respuesta y cumplimiento de SLA.
+Objetivos
+- Distinguir días laborales de días no laborales.
+- Identificar fines de semana.
+- Identificar feriados.
+- Permitir configurar horarios laborales.
+- Identificar correos recibidos fuera del horario laboral.
+- Determinar cuándo comienza efectivamente el tiempo disponible para tratar un correo.
+- Contabilizar días laborales sin actividad.
+- Preparar el modelo para calcular tiempos de respuesta en horas laborales.
+3. Arquitectura propuesta
+Mi recomendación es incorporar tres componentes nuevos.
+Componente	Función
+tbl_Configuration	Ampliar la configuración existente con los horarios laborales.
+tbl_Holidays	Registrar feriados y días de cierre excepcionales.
+Calendar	Generar una tabla continua de fechas con sus atributos laborales.
+
+
+La decisión de integrar la clasificación directamente en Email_Activity o mediante una query adicional la podemos tomar cuando definamos las reglas de negocio.
+4. Un principio importante para esta etapa
+Debemos conservar siempre la fecha y hora real de recepción del correo.
+
+Agregaremos una fecha y hora operativa calculada para aquellos KPI que la necesiten.
+
+Supongamos, únicamente como ejemplo, un horario laboral de lunes a viernes de 08:00 a 17:00.
+Recepción real	Inicio del tratamiento computable
+Lunes 07:15	Lunes 08:00
+Lunes 10:30	Lunes 10:30
+Lunes 17:00	Martes 08:00
+Viernes 18:30	Lunes 08:00
+Sábado 11:00	Lunes 08:00
+Domingo 22:00	Lunes 08:00
+Viernes 18:30, siendo el lunes feriado	Martes 08:00
+Miércoles feriado 14:00	Jueves 08:00
+Esto nos permitirá mantener dos perspectivas diferentes y complementarias.
+- Actividad real: cuándo llegan efectivamente los correos. Fundamental para nuestros KPI de volumen y HeatMaps.
+- Actividad operativa: desde cuándo corresponde computar el tiempo de tratamiento. Fundamental para los futuros KPI de respuesta y SLA.
+Así evitaremos distorsionar los KPI que ya hemos desarrollado.
+5. Plan de trabajo propuesto
+ID	Milestone	Estado
+BC-01	Business Rules Definition	🟡 Próximo
+BC-02	Working Hours Configuration	⬜ Pendiente
+BC-03	Holidays Table	⬜ Pendiente
+BC-04	Calendar Table Creation	⬜ Pendiente
+BC-05	Business Day Classification	⬜ Pendiente
+BC-06	Business Hours Classification	⬜ Pendiente
+BC-07	Effective Received DateTime	⬜ Pendiente
+BC-08	Integration and Data Quality Controls	⬜ Pendiente
+BC-09	Testing and Validation	⬜ Pendiente
+BC-10	Technical Documentation	⬜ Pendiente
+6. Por dónde comenzaría
+Empezaría por BC-01 — Business Rules Definition, antes de abrir Power Query.
+
+Hay algunas decisiones funcionales que conviene resolver primero.
+- ¿El horario laboral será configurable por cada shared mailbox?
+- ¿Todos los días laborales tendrán el mismo horario?
+- ¿Existirá una pausa al mediodía?
+- ¿La hora límite de recepción coincidirá con el cierre de la jornada o será independiente?
+- ¿Utilizaremos únicamente los feriados oficiales de Luxemburgo o también días de cierre propios de la empresa?
+- ¿Cómo trataremos las jornadas laborales reducidas?
+- ¿Qué ocurrirá si un correo recibido fuera del horario laboral es respondido antes del comienzo de la siguiente jornada?
+Esta última cuestión es especialmente interesante para evitar futuros tiempos de respuesta negativos.
+
+Teniendo en cuenta que desde el comienzo queremos que la herramienta sea reutilizable por otros servicios de la empresa, diseñaría esta etapa procurando que las reglas puedan modificarse desde Excel sin necesidad de editar el código M.
+
+Damos entonces por cerrado el milestone de Query Optimization & Data Preparation y abrimos Business Calendar & Working Hours.
+
+
+```
+respondiendo a tus preguntas:
+
+
+
+- no conozco todos los servicios de wealins, entiendo que la mayoria trabaja en el rango hoario de la empresa 7 am a 7 pm pero si sé que hay servicios donde es mandatorio que haya 1 persona on premise cada dia laborable. No sé si exista algun servicios que trabaje 24\*7. Por ahora no plantearia que sea distinto
+- diria que sí a que el horario laboral sea siempre el mismo para todos los dias
+- existe una pausa obligatoria de 45 min. No tiene un horario fijo. No complicaria las cosas con algo asi en este momento.
+- la hora limite de recepcion la tomaria como 8 pm , una hora post al de cierra del horario laboral xq creo que el edficio está abierto hasta las 19:30
+- Por ahora usaria los feriados oficiales de Lux (ya he hecho una tabla hace 2 dias) y le he agregado el 24/12 que sé que fue feriado para el sector de Assurance. No sé si hay otra fecha asi pero puedo preguntar o agregarlo a la tabla posteriormente
+- yo creo que organizaria las cosas para que despues de las 20 hr cualquier correo o respuesta se considerado como del siguiente dia laborable. Luego, podremos discutir con el demandante si x alguna razon de negocio eso deberia ser distinto y adaptarnos. pero a priori diria que se mantenga asi.
+- debido a que son boite comun no sé si tiene mucho sentido considerar tantas tantas limitaciones del horario. Seria distinto si fuera una casilla individual. de modo que No incluiria en el dise;o medias jornadas.&#x20;
+- si alguien responde un mail de madrugada, x dar un ejemplo, lo consideraria como del dia siguiente laborable.&#x20;
+
+```
+
+Perfecto. Con tus respuestas podemos establecer una primera versión de las reglas de negocio, suficientemente flexible para adaptarla posteriormente a las necesidades del demandante.
+
+Además, coincido con tu criterio respecto a las **shared mailboxes**. Estamos midiendo la actividad de un servicio y su capacidad de respuesta colectiva. Las pausas individuales, las medias jornadas y los horarios particulares de los empleados quedan fuera del alcance actual.
+
+# BC-01 — Business Rules Definition
+
+## 1. Reglas de negocio iniciales
+
+Propongo registrar las siguientes reglas como hipótesis de trabajo (*working assumptions*), pendientes de validación por parte del demandante.
+
+| ID | Business Rule | Valor inicial |
+|---|---|---|
+| BR-01 | Working Days | Monday – Friday |
+| BR-02 | Working Day Start | 07:00 |
+| BR-03 | Working Day End | 19:00 |
+| BR-04 | Email Cut-off Time | 20:00 |
+| BR-05 | Time Zone | Europe/Luxembourg |
+| BR-06 | Weekend | Saturday – Sunday |
+| BR-07 | Public Holidays | Luxembourg |
+| BR-08 | Additional Non-Working Days | Configurable |
+| BR-09 | Lunch Break Deduction | Excluded |
+| BR-10 | Half Working Days | Excluded |
+| BR-11 | Mailbox-specific Working Hours | Excluded from current scope |
+| BR-12 | 24/7 Services | Excluded from current scope |
+| BR-13 | Cut-off Application | Incoming & Outgoing |
+| BR-14 | Original Timestamp Preservation | Mandatory |
+
+Hay una decisión tuya que me parece particularmente interesante desde el punto de vista del diseño del modelo.
+
+## 2. Diferenciar Working Hours de Cut-off Time
+
+Tenemos dos conceptos independientes.
+
+### Working Hours — 07:00 a 19:00
+
+Representa el horario laboral de referencia de la organización.
+
+Nos permitirá calcular indicadores como:
+
+- Emails Received During Business Hours.
+- Emails Received Outside Business Hours.
+- Emails Sent Outside Business Hours.
+- Business Hours Response Time (futuro).
+
+### Cut-off Time — 20:00
+
+Representa el límite a partir del cual un evento se atribuye operativamente al siguiente día laborable.
+
+Nos permitirá calcular indicadores como:
+
+- Daily Operational Workload.
+- Operational Incoming Volume.
+- Operational Outgoing Volume.
+- Operational Response Time (futuro, según las reglas acordadas).
+
+Un correo recibido a las 19:30 puede, por lo tanto, encontrarse fuera del horario laboral y seguir perteneciendo a la jornada operativa actual.
+
+Esto es perfectamente coherente.
+
+## 3. Clasificación temporal de los eventos
+
+Con estas reglas podemos definir las siguientes franjas horarias para un día laborable.
+
+| Franja horaria | Time Classification | Business Hours | Operational Day |
+|---|---|---|---|
+| 00:00 – 06:59 | Before Working Hours | No | Mismo día laborable |
+| 07:00 – 18:59 | Within Working Hours | Sí | Mismo día laborable |
+| 19:00 – 19:59 | After Working Hours | No | Mismo día laborable |
+| 20:00 – 23:59 | After Cut-off | No | Siguiente día laborable |
+
+Para fines de semana y feriados, independientemente de la hora, se asignará el siguiente día laborable.
+
+Estoy asumiendo que las 20:00 exactas ya pertenecen al siguiente día operativo y que un correo de madrugada, por ejemplo del martes a las 03:00, pertenece a la jornada laboral que comienza ese mismo martes a las 07:00.
+
+## 4. Ejemplos de aplicación
+
+Imaginemos una semana sin feriados, salvo donde se indique expresamente.
+
+| Evento | Día y hora real | Business Hours | Operational Day |
+|---|---|---|---|
+| Incoming | Lunes 06:30 | No | Lunes |
+| Incoming | Lunes 07:00 | Sí | Lunes |
+| Incoming | Lunes 15:30 | Sí | Lunes |
+| Incoming | Lunes 19:15 | No | Lunes |
+| Incoming | Lunes 19:59 | No | Lunes |
+| Incoming | Lunes 20:00 | No | Martes |
+| Outgoing | Lunes 23:30 | No | Martes |
+| Outgoing | Martes 03:00 | No | Martes |
+| Incoming | Viernes 20:30 | No | Lunes |
+| Outgoing | Sábado 11:00 | No | Lunes |
+| Incoming | Domingo 22:00 | No | Lunes |
+| Incoming | Viernes 21:00, lunes feriado | No | Martes |
+| Outgoing | Miércoles feriado 12:00 | No | Jueves |
+
+### Un ejemplo particularmente importante
+
+Supongamos que tenemos la siguiente conversación.
+
+| Evento | Fecha real | Fecha operativa |
+|---|---|---|
+| Incoming | Viernes 21:30 | Lunes |
+| Outgoing | Sábado 10:00 | Lunes |
+
+Podremos determinar que:
+
+- El tiempo real transcurrido fue de 12 horas y 30 minutos.
+- La respuesta se produjo antes del comienzo de la siguiente jornada laboral.
+- Ambos eventos pertenecen al mismo día operativo.
+- El tiempo de respuesta computado exclusivamente en horas laborales sería de 0 minutos, si adoptamos ese criterio.
+
+Conservando los timestamps originales podremos calcular todas estas métricas sin perder información.
+
+---
+
+# 5. Diseño de la estructura de datos
+
+Teniendo en cuenta la optimización que acabamos de realizar, quiero mantener el mismo principio de diseño que utilizamos anteriormente.
+
+**Centralizar las reglas y evitar transformaciones redundantes.**
+
+Para ello propongo trabajar con tres componentes.
+
+## A. Configuration — existente
+
+Ampliaremos nuestra tabla `tbl_Configuration`.
+
+Actualmente tenemos los parámetros de configuración que definimos anteriormente. Agregaríamos tres nuevos.
+
+| Parameter | Value | Estado |
+|---|---|---|
+| Reporting Start Date | Valor existente | Existente |
+| Reporting Start Time | Valor existente | Existente |
+| Mailbox | Valor existente | Existente |
+| Time Zone | Valor existente | Existente |
+| Working Day Start | 07:00 | 🆕 |
+| Working Day End | 19:00 | 🆕 |
+| Email Cut-off Time | 20:00 | 🆕 |
+
+Así, si mañana el demandante determina que el cut-off debe ser a las 18:00, podremos modificarlo directamente desde Excel.
+
+## B. Holidays — existente, pendiente de revisión
+
+Como ya has creado una tabla de feriados, aprovecharemos ese trabajo.
+
+Mi estructura recomendada sería la siguiente.
+
+| HolidayDate | HolidayName | HolidayType |
+|---|---|---|
+| 01/01/2026 | New Year's Day | Public Holiday |
+| 24/12/2026 | Christmas Eve | Sector Holiday |
+| 25/12/2026 | Christmas Day | Public Holiday |
+
+Son ejemplos de estructura. El 24 de diciembre quedaría registrado como excepción sectorial según la información que proporcionaste, pendiente de confirmación para otros años.
+
+Podríamos contemplar tres categorías.
+
+- `Public Holiday`
+- `Sector Holiday`
+- `Company Closure`
+
+Esto permitirá agregar excepciones futuras sin modificar la lógica de Power Query.
+
+## C. Calendar — nueva query
+
+Esta será la pieza central de la nueva etapa.
+
+Contendrá **una fila por cada fecha calendario**, independientemente de que exista o no actividad de correo electrónico durante ese día.
+
+Inicialmente propongo las siguientes columnas.
+
+| Column | Data Type | Purpose |
+|---|---|---|
+| Date | Date | Identificador único de la fecha |
+| DayOfWeek | Text | Nombre del día |
+| DayOfWeekNumber | Whole Number | Orden del día, lunes = 1 |
+| IsWeekend | True/False | Identificación de fin de semana |
+| IsHoliday | True/False | Identificación de feriado o cierre |
+| HolidayName | Text | Nombre del feriado |
+| HolidayType | Text | Categoría del feriado |
+| IsBusinessDay | True/False | Identificación de día laborable |
+| NextBusinessDay | Date | Siguiente día laborable estricto |
+
+Evaluaremos si necesitamos incorporar otros atributos temporales que ya existen en `Email_Activity`, procurando evitar duplicaciones innecesarias.
+
+### Ejemplo del funcionamiento de Calendar
+
+Tomando como ejemplo el cierre del 24 de diciembre de 2026 que mencionaste.
+
+| Date | Day | IsWeekend | IsHoliday | IsBusinessDay | NextBusinessDay |
+|---|---|---|---|---|---|
+| 22/12/2026 | Tuesday | FALSE | FALSE | TRUE | 23/12/2026 |
+| 23/12/2026 | Wednesday | FALSE | FALSE | TRUE | 28/12/2026 |
+| 24/12/2026 | Thursday | FALSE | TRUE | FALSE | 28/12/2026 |
+| 25/12/2026 | Friday | FALSE | TRUE | FALSE | 28/12/2026 |
+| 26/12/2026 | Saturday | TRUE | TRUE | FALSE | 28/12/2026 |
+| 27/12/2026 | Sunday | TRUE | FALSE | FALSE | 28/12/2026 |
+| 28/12/2026 | Monday | FALSE | FALSE | TRUE | 29/12/2026 |
+
+Observá la ventaja de tener precalculado `NextBusinessDay`.
+
+Si recibimos un correo el miércoles 23 de diciembre a las 21:00, directamente podremos determinar que corresponde operativamente al lunes 28, sin tener que recorrer los días intermedios por cada correo.
+
+---
+
+# 6. ¿Qué incorporaremos a Email_Activity?
+
+Tentativamente, y sujeto a la revisión del diseño durante la implementación, agregaría estas columnas.
+
+| Column | Data Type | Purpose |
+|---|---|---|
+| IsBusinessDay | True/False | Determinar si el evento ocurrió en un día laborable |
+| IsBusinessHours | True/False | Determinar si ocurrió dentro del horario laboral de un día laborable |
+| TimeClassification | Text | Clasificar la franja temporal del evento |
+| OperationalDay | Date | Determinar la fecha operativa del evento |
+
+Por ahora dejaría pendiente la creación de `EffectiveDateTime` hasta que abordemos específicamente los KPI de tiempos de respuesta. Todavía debemos definir cómo computaremos las horas transcurridas entre las 19:00 y las 20:00.
+
+No necesitamos resolverlo para implementar el calendario.
+
+---
+
+# 7. Actualización del plan de trabajo
+
+| ID | Milestone | Estado |
+|---|---|---|
+| BC-01 | Business Rules Definition | ✅ Definido provisionalmente |
+| BC-02 | Working Hours Configuration | 🟡 Próximo |
+| BC-03 | Holidays Table | 🟠 Parcialmente implementado |
+| BC-04 | Calendar Table Creation | ⬜ Pendiente |
+| BC-05 | Business Day Classification | ⬜ Pendiente |
+| BC-06 | Business Hours Classification | ⬜ Pendiente |
+| BC-07 | Operational Day Calculation | ⬜ Pendiente |
+| BC-08 | Integration and Data Quality Controls | ⬜ Pendiente |
+| BC-09 | Testing and Validation | ⬜ Pendiente |
+| BC-10 | Technical Documentation | ⬜ Pendiente |
+
+He ajustado el nombre de BC-07 para reflejar mejor las necesidades que acabamos de definir.
+
+## Comencemos con BC-02 y BC-03
+
+Antes de hacer modificaciones en Excel, me gustaría que me mostraras dos cosas.
+
+- Una captura de tu hoja **Configuration**, para verificar cómo tenemos organizada actualmente la tabla y los tipos de datos.
+- Una captura de la **tabla de feriados** que creaste hace dos días, incluyendo sus encabezados y, si es posible, el nombre de la tabla de Excel.
+
+Con eso podremos trabajar sobre lo que ya construiste y determinar exactamente qué necesitamos agregar o modificar, manteniendo la coherencia con la arquitectura que acabamos de optimizar.
+
+
+```
+por ahora no hilaria muy al detalle el tema horas. con lo que definimos creo que se ajusta a lo solicitado por el demandante. 
+los servicios administrados por la demandante tienen ya sus propios kpis y lo que menciona en sus ultimos mensajes es necesitar los kpi de volumen y "de ser posible" el tiempo entre 1 correo q se recibe y la 1er respuesta sobre ese correo. 
+No habla de SLA ni nada por el estilo. solo volumen de correos de las casillas, y distingue entre dia calendaria y dia laborable.
+
+aqui las tablas de config y holidays
+CONFIGURATION TABLE -- tbl_configuration			
+Parameter	Value	Format Check	check result
+Monitoring Start Date	21/12/26	is a Date?	TRUE
+Monitoring Start Time	1:53 PM	is an hour?	TRUE
+Mailbox	IT@wealins.com		
+Time Zone	Europe/Luxembourg		
+Business Hours Start	7:00		
+Business Hours End	19:00		
+Working Days	Mon - Fri		
+Operating Model	Business Days		
+
+
+Holiday Table -- tbl_Holidays			
+HolidayDate	HolidayName	HolidayType	Active
+24-Dec-26	Christmas Eve	Company Closure	TRUE
+25-Dec-26	Christmas Day	National Holiday	TRUE
+26-Dec-26	St Stephen's Day	National Holiday	TRUE
+01-Jan-27	New Year's Day	National Holiday	TRUE
+29-Mar-27	Easter Monday	National Holiday	TRUE
+01-May-27	Labor Day	National Holiday	TRUE
+06-May-27	Ascension Day	National Holiday	TRUE
+09-May-27	Europe Day	National Holiday	TRUE
+17-May-27	Whit Monday	National Holiday	TRUE
+23-Jun-27	National Day	National Holiday	TRUE
+15-Aug-27	Assumption of Mary	National Holiday	TRUE
+01-Nov-27	All Saints' Day	National Holiday	TRUE
+24-Dec-27	Christmas Eve	Company Closure	TRUE
+25-Dec-27	Christmas Day	National Holiday	TRUE
+26-Dec-27	St Stephen's Day	National Holiday	TRUE
+```
+
+Perfecto. Esta aclaración sobre las necesidades de la demandante es importante porque nos permite **delimitar mejor el alcance del proyecto y evitar desarrollar funcionalidades que todavía no han sido solicitadas**.
+
+Tenemos que mantener el foco en los requerimientos de negocio.
+
+# 1. Revisión del alcance funcional
+
+Según la información que acabás de proporcionar, organizaría las prioridades de la siguiente manera.
+
+| Funcionalidad | Prioridad |
+|---|---|
+| Incoming Email Volume | 🔴 Principal |
+| Outgoing Email Volume | 🔴 Principal |
+| Total Email Volume | 🔴 Principal |
+| Calendar Day Volume | 🔴 Principal |
+| Business Day Volume | 🔴 Principal |
+| Daily, Weekly and Monthly Volume | 🔴 Principal |
+| Average Volume per Calendar Day | 🔴 Principal |
+| Average Volume per Business Day | 🔴 Principal |
+| First Response Time | 🟡 Sujeto a factibilidad |
+| Business Hours Classification | 🟢 Complementario |
+| SLA Compliance | ⚪ Fuera del alcance actual |
+| Resolution Time | ⚪ Fuera del alcance actual |
+| Individual Employee Performance | ⚪ Fuera del alcance actual |
+
+Esto también justifica que sigamos adelante con la Calendar Table, incluso si finalmente no implementamos los KPI de tiempos de respuesta.
+
+---
+
+# 2. BC-02 — Revisión de tbl_configuration
+
+Tu tabla está muy bien planteada. De hecho, ya habías anticipado algunas de las necesidades que acabamos de discutir.
+
+Solamente agregaría **un parámetro adicional**.
+
+| Parameter | Value | Format Check | Check Result |
+|---|---|---|---|
+| Monitoring Start Date | 21/12/26 | is a Date? | TRUE |
+| Monitoring Start Time | 1:53 PM | is an hour? | TRUE |
+| Mailbox | IT@wealins.com | | |
+| Time Zone | Europe/Luxembourg | | |
+| Business Hours Start | 7:00 | is an hour? | TRUE |
+| Business Hours End | 19:00 | is an hour? | TRUE |
+| **Email Cut-off Time** | **20:00** | **is an hour?** | **TRUE** |
+| Working Days | Mon - Fri | | |
+| Operating Model | Business Days | | |
+
+Los TRUE de las nuevas filas representan el resultado esperado de las validaciones.
+
+### Acciones a realizar
+
+- Agregar `Email Cut-off Time`.
+- Aplicar el mismo formato de hora a los tres parámetros horarios.
+- Extender las verificaciones de formato que ya implementaste para `Monitoring Start Time`.
+
+Por ahora mantendría `Working Days` y `Operating Model` como parámetros descriptivos. Podemos implementar inicialmente la lógica de lunes a viernes directamente en Power Query y parametrizarla más adelante si surge la necesidad.
+
+No modificaría nada más.
+
+---
+
+# 3. BC-03 — Revisión de tbl_Holidays
+
+La estructura que creaste es exactamente la que necesitamos.
+
+| Column | Expected Data Type | Evaluación |
+|---|---|---|
+| HolidayDate | Date | ✅ Correcto |
+| HolidayName | Text | ✅ Correcto |
+| HolidayType | Text | ✅ Correcto |
+| Active | True/False | ✅ Correcto |
+
+Estos son los tipos esperados, que verificaremos al importar la tabla en Power Query.
+
+### Especialmente útil la columna Active
+
+Nos permite gestionar excepciones sin eliminar registros ni modificar las queries.
+
+Por ejemplo, si posteriormente descubrimos que el 24 de diciembre de 2027 el servicio trabaja normalmente, simplemente cambiaremos `Active` a `FALSE`.
+
+Cuando integremos la tabla con Power Query utilizaremos únicamente los registros activos.
+
+### Sobre las fechas incluidas
+
+Veo que incluiste los feriados desde el comienzo del monitoreo en diciembre de 2026 y los correspondientes a 2027.
+
+Eso es coherente con nuestro período actual de análisis.
+
+También es correcto mantener los feriados que coinciden con sábados o domingos. Un día puede cumplir simultáneamente ambas condiciones y debe contabilizarse una sola vez como día no laborable.
+
+No agregaría ninguna columna adicional en este momento.
+
+---
+
+# 4. Una distinción fundamental para nuestros KPI
+
+Antes de avanzar con la creación de Calendar, quiero detenerme en algo que considero particularmente importante dado lo que solicita la demandante.
+
+**El volumen de correos por día laborable puede tener dos interpretaciones diferentes.**
+
+Supongamos que tenemos los siguientes datos.
+
+| Día | Incoming | Business Day |
+|---|---:|---|
+| Monday | 100 | TRUE |
+| Tuesday | 120 | TRUE |
+| Wednesday | 80 | TRUE |
+| Thursday | 110 | TRUE |
+| Friday | 90 | TRUE |
+| Saturday | 30 | FALSE |
+| Sunday | 20 | FALSE |
+| **Total** | **550** | |
+
+### Interpretación A — Emails received on business days
+
+¿Cuántos correos llegan efectivamente durante los días laborables?
+
+$$
+\frac{500}{5}=100
+$$
+
+**Promedio de 100 correos por día laborable.**
+
+Los correos del fin de semana quedan excluidos del cálculo.
+
+### Interpretación B — Average workload per business day
+
+¿Cuántos correos debe gestionar, en promedio, el servicio por cada día laborable disponible?
+
+$$
+\frac{550}{5}=110
+$$
+
+**Promedio de 110 correos por día laborable.**
+
+Aquí los correos del fin de semana también forman parte de la carga de trabajo, suponiendo que todos deban ser gestionados por el servicio.
+
+Existe además una tercera perspectiva, que es precisamente la que resolveremos con el cut-off.
+
+### Interpretación C — Operational Daily Volume
+
+¿Cuántos correos corresponden operativamente a cada jornada de trabajo?
+
+Los correos del sábado y domingo se atribuyen al lunes siguiente, al igual que los recibidos el viernes después de las 20:00.
+
+Esto permite identificar acumulaciones de trabajo al comienzo de la semana.
+
+### Mi recomendación
+
+Prepararía el modelo de datos para soportar las tres interpretaciones. Después podremos decidir cuáles presentar en el dashboard, según lo que valide la demandante.
+
+No supone una complejidad excesiva si construimos correctamente la tabla calendario.
+
+---
+
+# 5. ¿Por qué necesitamos una Calendar Table independiente?
+
+Hay otra razón fundamental que tiene que ver directamente con los KPI de volumen que ya estamos desarrollando.
+
+Imaginemos que `Email_Activity` contiene lo siguiente.
+
+| EventDay | Email Volume |
+|---|---:|
+| Monday | 100 |
+| Tuesday | 120 |
+| Thursday | 110 |
+| Friday | 90 |
+
+El miércoles no se recibió ni se envió ningún correo.
+
+Si calculamos el promedio directamente sobre los días presentes en la PivotTable, obtendremos:
+
+$$
+\frac{420}{4}=105
+$$
+
+Sin embargo, si los cinco días fueron laborables y estuvieron correctamente monitorizados, el promedio real es:
+
+$$
+\frac{420}{5}=84
+$$
+
+Una diferencia considerable.
+
+La Calendar Table nos permitirá incluir también los días con actividad cero, siempre que podamos confirmar que el monitoreo estuvo funcionando.
+
+Además, debemos tener en cuenta que nuestro primer día de monitoreo, el 21 de diciembre, comenzó a las 13:53. Es un día parcialmente monitorizado y tendremos que identificarlo como tal para decidir si lo incluimos en determinados promedios.
+
+---
+
+# 6. BC-04 — Diseño de Calendar
+
+Teniendo en cuenta todo lo anterior, esta es la estructura que propondría inicialmente.
+
+| Column | Data Type | Purpose |
+|---|---|---|
+| Date | Date | Fecha calendario única |
+| DayOfWeek | Text | Nombre del día |
+| DayOfWeekNumber | Whole Number | Orden de lunes a domingo |
+| WeekStart | Date | Inicio de semana |
+| MonthStart | Date | Inicio de mes |
+| IsWeekend | True/False | Identificación de fin de semana |
+| IsHoliday | True/False | Identificación de feriado activo |
+| HolidayName | Text | Nombre del feriado |
+| IsBusinessDay | True/False | Identificación de día laborable |
+| NextBusinessDay | Date | Próximo día laborable |
+
+Tendremos una fila por fecha, incluso para aquellos días en los que no exista ningún correo.
+
+### Arquitectura preliminar
+
+```mermaid
+flowchart TD
+    A[tbl_configuration] --> B[Configuration Query]
+    C[tbl_Holidays] --> D[Holidays Query]
+
+    B --> E[Calendar]
+    D --> E
+
+    F[MailIncoming] --> G[Incoming_Standardized]
+    H[MailOutgoing] --> I[Outgoing_Standardized]
+
+    G --> J[Email_Activity]
+    I --> J
+
+    E --> K[Calendar Integration]
+    J --> K
+
+    K --> L[PivotTables]
+    K --> M[KPI Calculations]
+    L --> N[Dashboard]
+    M --> N
+
+    style A fill:#fff2cc,stroke:#bf9000,color:#222
+    style C fill:#fff2cc,stroke:#bf9000,color:#222
+    style B fill:#dae8fc,stroke:#6c8ebf,color:#222
+    style D fill:#dae8fc,stroke:#6c8ebf,color:#222
+    style E fill:#d5e8d4,stroke:#82b366,color:#222
+    style K fill:#d5e8d4,stroke:#82b366,color:#222
+```
+
+Respetaremos el principio de optimización que acabamos de aplicar. Las queries auxiliares serán *Connection Only* siempre que sea posible, y conservaremos la granularidad de un registro por evento en `Email_Activity`.
+
+---
+
+# 7. Próximo paso práctico
+
+Antes de crear nuevas queries, completemos estas pequeñas verificaciones.
+
+### BC-02 — Configuration
+
+- [ ] Agregar `Email Cut-off Time` con valor 20:00.
+- [ ] Verificar el formato de `Business Hours Start`.
+- [ ] Verificar el formato de `Business Hours End`.
+- [ ] Verificar el formato de `Email Cut-off Time`.
+
+### BC-03 — Holidays
+
+- [ ] Verificar que `HolidayDate` contiene fechas reales de Excel.
+- [ ] Verificar que `Active` contiene valores booleanos reales.
+- [ ] Verificar que no existen fechas duplicadas entre los registros activos.
+
+Para verificar los dos primeros puntos podés utilizar temporalmente estas fórmulas dentro de la tabla.
+
+**HolidayDate**
+
+```excel
+=ISNUMBER([@HolidayDate])
+```
+
+**Active**
+
+```excel
+=ISLOGICAL([@Active])
+```
+
+Ambas deberían devolver `TRUE`.
+
+Una vez completado esto, pasaremos a **BC-04 — Calendar Table Creation**, comenzando por conectar nuestras dos tablas existentes con Power Query.
+
+Mi intención es que la generación del calendario sea automática y dinámica, de manera que nunca tengas que agregar manualmente fechas calendario. El único mantenimiento periódico previsto será actualizar los feriados y las excepciones de cierre.
+
+
+```
+holiday date is number y los valores de Active son logical. Les he puesto a estos ultimo Data validation. TRUE o FALSE habiendo creado una peque;a tabla a un costado 
+
+la tabla de configuration la he modificado, los parametros van de las fila 3 a la 11 siendo la 11 email cut-off time agregado.
+
+me gusta que mantengamos el principio de optimizacion y siempre que sea posible que 1 query haga lo que en algun momento planteamos para 2, entonces combinemoslas. Que no haya trabajo duplicado en medida de lo posible.
+```
+
+Perfecto. Mantendremos el principio de optimización como criterio de diseño para el resto del proyecto.
+
+Además, la incorporación de **Data Validation** en `Active` es una buena decisión para prevenir errores de mantenimiento cuando otra persona se encargue del archivo.
+
+## 1. Estado de avance
+
+| Milestone | Estado |
+|---|---|
+| BC-01 — Business Rules Definition | ✅ Completado provisionalmente |
+| BC-02 — Working Hours Configuration | ✅ Estructura completada |
+| BC-03 — Holidays Table | ✅ Tipos de datos verificados |
+| BC-04 — Calendar Table Creation | 🟡 En curso |
+| BC-05 — Business Day Classification | ⬜ Pendiente |
+| BC-06 — Business Hours Classification | ⬜ Pendiente |
+| BC-07 — Operational Day Calculation | ⬜ Pendiente |
+| BC-08 — Integration and Data Quality Controls | ⬜ Pendiente |
+| BC-09 — Testing and Validation | ⬜ Pendiente |
+| BC-10 — Technical Documentation | ⬜ Pendiente |
+
+Dejamos la comprobación de feriados duplicados para los controles de calidad.
+
+---
+
+# BC-04 — Calendar Table Creation
+
+## 2. Optimización de la arquitectura propuesta
+
+Reconsiderando la arquitectura que te propuse anteriormente, podemos simplificarla considerablemente.
+
+No necesitamos crear tres queries independientes para leer Configuration, Holidays y generar Calendar.
+
+Power Query nos permite acceder directamente a ambas tablas de Excel desde una misma query utilizando `Excel.CurrentWorkbook()`.
+
+Por lo tanto, **crearemos una única query nueva llamada `Calendar`**, que contendrá todos los pasos necesarios.
+
+```mermaid
+flowchart TD
+    A[tbl_configuration] --> C
+    B[tbl_Holidays] --> D
+
+    subgraph Calendar
+        C[Read Configuration]
+        D[Read Active Holidays]
+        C --> E[Generate Date Range]
+        E --> F[Create Temporal Attributes]
+        D --> G[Identify Holidays]
+        F --> G
+        G --> H[Identify Business Days]
+        H --> I[Calculate Next Business Day]
+        I --> J[Final Calendar Dataset]
+    end
+
+    style A fill:#fff2cc,stroke:#bf9000,color:#222
+    style B fill:#fff2cc,stroke:#bf9000,color:#222
+    style J fill:#d5e8d4,stroke:#82b366,color:#222
+```
+
+### Impacto sobre nuestra arquitectura actual
+
+| Componente | Arquitectura anterior propuesta | Arquitectura optimizada |
+|---|---:|---:|
+| Configuration Query | 1 | 0 |
+| Holidays Query | 1 | 0 |
+| Calendar Query | 1 | 1 |
+| Nuevas queries | 3 | **1** |
+| Total de queries del proyecto | 8 | **6** |
+
+Esto también evitará depender de las posiciones físicas de las celdas. Que `Email Cut-off Time` esté en la fila 11 o en la fila 15 será indiferente, porque identificaremos cada parámetro mediante su nombre.
+
+---
+
+## 3. Definición del rango de fechas
+
+Propongo que el calendario se genere dinámicamente siguiendo estas reglas.
+
+| Parámetro | Regla |
+|---|---|
+| Start Date | Monitoring Start Date |
+| End Date | Fin del año siguiente al actual |
+| Frequency | 1 día |
+| Refresh | Automático con Refresh All |
+
+Con nuestra configuración actual, el calendario abarcaría desde el **21/12/2026 hasta el 31/12/2027**, incluyendo 376 fechas.
+
+¿Por qué extenderlo hacia el futuro?
+
+Porque necesitamos poder determinar el siguiente día laborable incluso cuando el último correo registrado corresponde a un viernes, un feriado o el último día del año.
+
+Las fechas futuras quedarán excluidas de los cálculos de volumen monitorizado. Además, posteriormente implementaremos un control que nos permita detectar si falta actualizar la tabla de feriados para un nuevo año.
+
+---
+
+## 4. Creación de la query Calendar
+
+Vamos a trabajar progresivamente, como hicimos con la optimización anterior, verificando el resultado de cada etapa.
+
+### Paso 1 — Crear una Blank Query
+
+En Excel:
+
+1. Ir a **Data**.
+2. Seleccionar **Get Data**.
+3. Seleccionar **From Other Sources**.
+4. Seleccionar **Blank Query**.
+5. Renombrar la query como `Calendar`.
+6. Abrir **Advanced Editor**.
+
+### Paso 2 — Generar el calendario inicial
+
+Reemplazá el contenido del editor por el siguiente código M.
+
+```powerquery
+let
+    // Read Excel configuration table
+    Configuration =
+        Excel.CurrentWorkbook()
+        {[Name="tbl_configuration"]}[Content],
+
+    // Retrieve monitoring start date
+    StartDate =
+        Date.From(
+            Configuration{
+                [Parameter="Monitoring Start Date"]
+            }[Value]
+        ),
+
+    // Define dynamic calendar end date
+    EndDate =
+        Date.EndOfYear(
+            Date.AddYears(
+                Date.From(DateTime.FixedLocalNow()),
+                1
+            )
+        ),
+
+    // Calculate number of calendar days
+    NumberOfDays =
+        Duration.Days(EndDate - StartDate) + 1,
+
+    // Generate continuous list of dates
+    DateList =
+        List.Dates(
+            StartDate,
+            NumberOfDays,
+            #duration(1, 0, 0, 0)
+        ),
+
+    // Convert list into a typed table
+    CalendarTable =
+        Table.FromColumns(
+            {DateList},
+            type table [Date = date]
+        )
+
+in
+    CalendarTable
+```
+
+### ¿Qué hace cada Applied Step?
+
+| Applied Step | Función |
+|---|---|
+| Configuration | Accede directamente a la tabla de configuración de Excel. |
+| StartDate | Busca el parámetro Monitoring Start Date y recupera su valor. |
+| EndDate | Calcula el último día del año siguiente. |
+| NumberOfDays | Calcula la cantidad de fechas que necesitamos generar. |
+| DateList | Genera una lista continua de fechas. |
+| CalendarTable | Convierte la lista en una tabla con tipo Date. |
+
+Observá que todavía no hemos incorporado `tbl_Holidays`. Lo haremos dentro de esta misma query una vez comprobada la generación del calendario.
+
+## 5. Resultado esperado
+
+Deberías obtener una única columna.
+
+| Date |
+|---|
+| 21/12/2026 |
+| 22/12/2026 |
+| 23/12/2026 |
+| 24/12/2026 |
+| 25/12/2026 |
+| 26/12/2026 |
+| 27/12/2026 |
+| 28/12/2026 |
+| ... |
+| 31/12/2027 |
+
+## 6. Verificaciones
+
+Antes de continuar, comprobemos lo siguiente.
+
+- [ ] La query reconoce `tbl_configuration`.
+- [ ] El Applied Step `StartDate` devuelve 21/12/2026.
+- [ ] El Applied Step `EndDate` devuelve 31/12/2027.
+- [ ] El Applied Step `NumberOfDays` devuelve 376.
+- [ ] La tabla final contiene una única columna llamada `Date`.
+- [ ] La columna tiene el tipo de dato Date.
+- [ ] No aparecen errores.
+
+**Por ahora no hagas Close & Load.** Podemos permanecer dentro del Power Query Editor y continuar trabajando sobre esta misma query.
+
+Una vez verificado este primer bloque, incorporaremos los atributos temporales y la lógica de feriados y días laborables, sin crear ninguna query adicional.
+
+¡Perfecto! ✅ Hemos completado correctamente la generación dinámica del calendario.
+
+Respecto al formato `mm/dd/yyyy`, no necesitamos modificarlo. Es una cuestión de visualización regional de Power Query. Lo importante es que la columna tenga el tipo de dato **Date**, como ya verificaste.
+
+# BC-04 — Calendar Table Creation
+
+## Paso 3 — Incorporar atributos temporales
+
+Vamos a agregar cuatro columnas, manteniendo la misma nomenclatura y lógica que utilizamos en `Email_Activity`.
+
+| Column | Data Type | Ejemplo |
+|---|---|---|
+| Date | Date | 12/21/2026 |
+| DayOfWeek | Text | Monday |
+| DayOfWeekNumber | Whole Number | 1 |
+| WeekStart | Date | 12/21/2026 |
+| MonthStart | Date | 12/01/2026 |
+
+Estas columnas nos permitirán agrupar y analizar los días calendario independientemente de la existencia de correos.
+
+### Una consideración sobre la optimización
+
+Aunque algunas de estas columnas ya existen en `Email_Activity`, tienen una función específica dentro de `Calendar`. Necesitamos poder identificar, por ejemplo, cuántos días laborables contiene un mes, incluso cuando algunos de esos días no presentan actividad.
+
+Más adelante, cuando integremos ambas tablas, evaluaremos si podemos centralizar parte de estos cálculos sin afectar las PivotTables existentes.
+
+## Modificación del código M
+
+Volvé a **Advanced Editor**.
+
+No hace falta reemplazar todo el código. Localizá el último bloque que creamos.
+
+```powerquery
+    CalendarTable =
+        Table.FromColumns(
+            {DateList},
+            type table [Date = date]
+        )
+
+in
+    CalendarTable
+```
+
+Y reemplazalo por lo siguiente.
+
+```powerquery
+    CalendarTable =
+        Table.FromColumns(
+            {DateList},
+            type table [Date = date]
+        ),
+
+    // Add day of the week name
+    AddDayOfWeek =
+        Table.AddColumn(
+            CalendarTable,
+            "DayOfWeek",
+            each Date.DayOfWeekName([Date], "en-US"),
+            type text
+        ),
+
+    // Add day of the week number (Monday = 1)
+    AddDayOfWeekNumber =
+        Table.AddColumn(
+            AddDayOfWeek,
+            "DayOfWeekNumber",
+            each Date.DayOfWeek([Date], Day.Monday) + 1,
+            Int64.Type
+        ),
+
+    // Add week start date (Monday)
+    AddWeekStart =
+        Table.AddColumn(
+            AddDayOfWeekNumber,
+            "WeekStart",
+            each Date.StartOfWeek([Date], Day.Monday),
+            type date
+        ),
+
+    // Add month start date
+    AddMonthStart =
+        Table.AddColumn(
+            AddWeekStart,
+            "MonthStart",
+            each Date.StartOfMonth([Date]),
+            type date
+        )
+
+in
+    AddMonthStart
+```
+
+## ¿Por qué especificamos `"en-US"`?
+
+Para garantizar que los nombres de los días se generen siempre en inglés, independientemente de la configuración regional del usuario que actualice el archivo.
+
+Esto es especialmente importante en nuestro entorno de trabajo en Luxemburgo, donde diferentes usuarios pueden tener Excel configurado en francés, alemán o inglés.
+
+## Resultado esperado
+
+| Date | DayOfWeek | DayOfWeekNumber | WeekStart | MonthStart |
+|---|---|---:|---|---|
+| 12/21/2026 | Monday | 1 | 12/21/2026 | 12/01/2026 |
+| 12/22/2026 | Tuesday | 2 | 12/21/2026 | 12/01/2026 |
+| 12/23/2026 | Wednesday | 3 | 12/21/2026 | 12/01/2026 |
+| 12/24/2026 | Thursday | 4 | 12/21/2026 | 12/01/2026 |
+| 12/25/2026 | Friday | 5 | 12/21/2026 | 12/01/2026 |
+| 12/26/2026 | Saturday | 6 | 12/21/2026 | 12/01/2026 |
+| 12/27/2026 | Sunday | 7 | 12/21/2026 | 12/01/2026 |
+| 12/28/2026 | Monday | 1 | 12/28/2026 | 12/01/2026 |
+| ... | ... | ... | ... | ... |
+| 01/01/2027 | Friday | 5 | 12/28/2026 | 01/01/2027 |
+
+Prestá especial atención al **1 de enero de 2027**. Es un buen caso de prueba porque pertenece a un nuevo mes y año, pero su semana comienza en diciembre del año anterior.
+
+## Verificaciones
+
+- [ ] La tabla conserva las 376 filas.
+- [ ] La tabla contiene 5 columnas.
+- [ ] Los nombres de los días aparecen en inglés.
+- [ ] Monday = 1 y Sunday = 7.
+- [ ] WeekStart corresponde siempre a un lunes.
+- [ ] MonthStart corresponde siempre al primer día del mes.
+- [ ] El 01/01/2027 tiene como WeekStart el 12/28/2026.
+- [ ] No existen errores.
+
+Una vez comprobado esto, pasaremos a **BC-05 — Business Day Classification**, donde incorporaremos `tbl_Holidays` directamente dentro de esta misma query y crearemos las columnas `IsWeekend`, `IsHoliday` e `IsBusinessDay`.
+
+Ahí comenzaremos a darle al calendario su verdadero valor para nuestros KPI.
+
+¡Perfecto! ✅ Podemos dar por completado **BC-04 — Calendar Table Creation**.
+
+Seguimos dentro del Power Query Editor, sin hacer todavía *Close & Load*.
+
+# BC-05 — Business Day Classification
+
+En esta etapa vamos a incorporar la información de `tbl_Holidays` directamente en nuestra query `Calendar`.
+
+## 1. Objetivo
+
+Agregaremos cuatro columnas nuevas.
+
+| Column | Data Type | Description |
+|---|---|---|
+| IsWeekend | True/False | Identifica sábados y domingos. |
+| IsHoliday | True/False | Identifica feriados y cierres activos. |
+| HolidayName | Text | Nombre del feriado, si corresponde. |
+| IsBusinessDay | True/False | Identifica días laborables. |
+
+La lógica de negocio será sencilla.
+
+**Business Day = Monday to Friday AND NOT an active holiday.**
+
+## 2. Criterios de optimización
+
+Para este bloque aplicaremos los siguientes principios.
+
+- Reutilizar `DayOfWeekNumber` para identificar los fines de semana.
+- Leer `tbl_Holidays` directamente desde Excel.
+- Filtrar únicamente los registros con `Active = TRUE`.
+- Conservar solamente las columnas necesarias para la integración.
+- Utilizar un *Left Outer Join* para preservar todas las fechas del calendario.
+- Evitar que posibles fechas duplicadas en Holidays multipliquen las filas de Calendar.
+
+Este último punto es importante porque `Calendar` debe mantener siempre **una única fila por fecha**.
+
+## 3. Modificación del código M
+
+Volvé a **Advanced Editor**.
+
+Localizá el último bloque.
+
+```powerquery
+    // Add month start date
+    AddMonthStart =
+        Table.AddColumn(
+            AddWeekStart,
+            "MonthStart",
+            each Date.StartOfMonth([Date]),
+            type date
+        )
+
+in
+    AddMonthStart
+```
+
+Reemplazalo por el siguiente código.
+
+```powerquery
+    // Add month start date
+    AddMonthStart =
+        Table.AddColumn(
+            AddWeekStart,
+            "MonthStart",
+            each Date.StartOfMonth([Date]),
+            type date
+        ),
+
+    // Identify weekends
+    AddIsWeekend =
+        Table.AddColumn(
+            AddMonthStart,
+            "IsWeekend",
+            each [DayOfWeekNumber] >= 6,
+            type logical
+        ),
+
+    // Read holidays directly from Excel
+    HolidaysSource =
+        Excel.CurrentWorkbook()
+        {[Name="tbl_Holidays"]}[Content],
+
+    // Define holiday column types
+    HolidaysTyped =
+        Table.TransformColumnTypes(
+            HolidaysSource,
+            {
+                {"HolidayDate", type date},
+                {"HolidayName", type text},
+                {"Active", type logical}
+            }
+        ),
+
+    // Keep active holidays only
+    ActiveHolidays =
+        Table.SelectRows(
+            HolidaysTyped,
+            each [Active] = true
+                and [HolidayDate] <> null
+        ),
+
+    // Keep one record per holiday date
+    UniqueHolidays =
+        Table.Group(
+            ActiveHolidays,
+            {"HolidayDate"},
+            {
+                {
+                    "HolidayName",
+                    each Text.Combine(
+                        List.Distinct(
+                            List.RemoveNulls([HolidayName])
+                        ),
+                        " / "
+                    ),
+                    type text
+                }
+            }
+        ),
+
+    // Merge calendar with active holidays
+    MergeHolidays =
+        Table.NestedJoin(
+            AddIsWeekend,
+            {"Date"},
+            UniqueHolidays,
+            {"HolidayDate"},
+            "Holidays",
+            JoinKind.LeftOuter
+        ),
+
+    // Identify holidays from matching dates
+    AddIsHoliday =
+        Table.AddColumn(
+            MergeHolidays,
+            "IsHoliday",
+            each not Table.IsEmpty([Holidays]),
+            type logical
+        ),
+
+    // Expand holiday name
+    ExpandHolidayName =
+        Table.ExpandTableColumn(
+            AddIsHoliday,
+            "Holidays",
+            {"HolidayName"},
+            {"HolidayName"}
+        ),
+
+    // Identify business days
+    AddIsBusinessDay =
+        Table.AddColumn(
+            ExpandHolidayName,
+            "IsBusinessDay",
+            each not [IsWeekend]
+                and not [IsHoliday],
+            type logical
+        )
+
+in
+    AddIsBusinessDay
+```
+
+## 4. Explicación de los nuevos Applied Steps
+
+| Applied Step | Función |
+|---|---|
+| AddIsWeekend | Reutiliza el número del día para identificar fines de semana. |
+| HolidaysSource | Accede a `tbl_Holidays`. |
+| HolidaysTyped | Establece los tipos de datos necesarios. |
+| ActiveHolidays | Excluye feriados desactivados y fechas vacías. |
+| UniqueHolidays | Agrupa los feriados por fecha para evitar duplicaciones. |
+| MergeHolidays | Integra los feriados con Calendar. |
+| AddIsHoliday | Comprueba si existe una coincidencia de fecha. |
+| ExpandHolidayName | Recupera el nombre del feriado. |
+| AddIsBusinessDay | Aplica la regla final de clasificación laboral. |
+
+### ¿Por qué utilizar Table.Group?
+
+Imaginemos que accidentalmente alguien introduce dos registros activos para el 24 de diciembre.
+
+| HolidayDate | HolidayName |
+|---|---|
+| 24/12/2026 | Christmas Eve |
+| 24/12/2026 | Company Closure |
+
+El resultado será una única fecha con ambos nombres.
+
+| Date | HolidayName |
+|---|---|
+| 24/12/2026 | Christmas Eve / Company Closure |
+
+Esto protege la integridad del calendario. De todas formas, posteriormente incorporaremos un control de calidad para detectar estas situaciones.
+
+## 5. Resultado esperado
+
+Te muestro únicamente las columnas relevantes para esta verificación.
+
+| Date | DayOfWeek | IsWeekend | IsHoliday | HolidayName | IsBusinessDay |
+|---|---|---|---|---|---|
+| 12/21/2026 | Monday | FALSE | FALSE | null | TRUE |
+| 12/22/2026 | Tuesday | FALSE | FALSE | null | TRUE |
+| 12/23/2026 | Wednesday | FALSE | FALSE | null | TRUE |
+| 12/24/2026 | Thursday | FALSE | TRUE | Christmas Eve | FALSE |
+| 12/25/2026 | Friday | FALSE | TRUE | Christmas Day | FALSE |
+| 12/26/2026 | Saturday | TRUE | TRUE | St Stephen's Day | FALSE |
+| 12/27/2026 | Sunday | TRUE | FALSE | null | FALSE |
+| 12/28/2026 | Monday | FALSE | FALSE | null | TRUE |
+| 12/29/2026 | Tuesday | FALSE | FALSE | null | TRUE |
+| 12/30/2026 | Wednesday | FALSE | FALSE | null | TRUE |
+| 12/31/2026 | Thursday | FALSE | FALSE | null | TRUE |
+| 01/01/2027 | Friday | FALSE | TRUE | New Year's Day | FALSE |
+
+El 26 de diciembre constituye un excelente caso de prueba porque cumple simultáneamente las condiciones de feriado y fin de semana.
+
+Los valores `null` en `HolidayName` son completamente normales y esperados.
+
+## 6. Verificaciones
+
+- [ ] La tabla conserva las **376 filas**.
+- [ ] La tabla contiene **9 columnas**.
+- [ ] `IsWeekend` tiene tipo Logical.
+- [ ] `IsHoliday` tiene tipo Logical.
+- [ ] `IsBusinessDay` tiene tipo Logical.
+- [ ] El 24 de diciembre figura como feriado y día no laborable.
+- [ ] El 26 de diciembre figura como feriado y fin de semana simultáneamente.
+- [ ] El 27 de diciembre figura únicamente como fin de semana.
+- [ ] El 28 de diciembre figura como día laborable.
+- [ ] El 1 de enero figura como feriado.
+- [ ] No existen errores.
+
+**Seguimos sin hacer Close & Load.**
+
+Una vez verificado este bloque, incorporaremos `NextBusinessDay`, que será la última columna prevista para nuestra tabla Calendar y nos permitirá resolver la asignación operativa de correos recibidos durante fines de semana, feriados y después del cut-off.
+
+¡Perfecto! ✅ Ya tenemos implementada y verificada la clasificación de días laborables, fines de semana y feriados.
+
+Nos queda incorporar una última columna a nuestra query `Calendar`.
+
+# BC-05 — Business Day Classification
+## Paso 2 — NextBusinessDay
+
+### 1. Objetivo
+
+Para cada fecha del calendario queremos identificar cuál es el **siguiente día laborable**, independientemente de que la fecha actual sea laborable o no.
+
+Por ejemplo:
+
+| Date | DayOfWeek | IsBusinessDay | NextBusinessDay |
+|---|---|---|---|
+| 12/21/2026 | Monday | TRUE | 12/22/2026 |
+| 12/22/2026 | Tuesday | TRUE | 12/23/2026 |
+| 12/23/2026 | Wednesday | TRUE | 12/28/2026 |
+| 12/24/2026 | Thursday | FALSE | 12/28/2026 |
+| 12/25/2026 | Friday | FALSE | 12/28/2026 |
+| 12/26/2026 | Saturday | FALSE | 12/28/2026 |
+| 12/27/2026 | Sunday | FALSE | 12/28/2026 |
+| 12/28/2026 | Monday | TRUE | 12/29/2026 |
+| 12/29/2026 | Tuesday | TRUE | 12/30/2026 |
+| 12/30/2026 | Wednesday | TRUE | 12/31/2026 |
+| 12/31/2026 | Thursday | TRUE | 01/04/2027 |
+| 01/01/2027 | Friday | FALSE | 01/04/2027 |
+| 01/02/2027 | Saturday | FALSE | 01/04/2027 |
+| 01/03/2027 | Sunday | FALSE | 01/04/2027 |
+| 01/04/2027 | Monday | TRUE | 01/05/2027 |
+
+---
+
+## 2. Estrategia de optimización
+
+Podríamos hacer que Power Query, para cada fila del calendario, busque entre todas las fechas posteriores hasta encontrar el próximo día laborable.
+
+Sin embargo, eso implicaría realizar búsquedas repetitivas sobre la misma tabla.
+
+Aprovecharemos una estrategia más eficiente basada en **Fill Up y desplazamiento de una lista**.
+
+El procedimiento será el siguiente.
+
+1. Crear una columna temporal que contenga la fecha únicamente cuando sea un día laborable.
+2. Rellenar los valores vacíos desde abajo hacia arriba mediante `Table.FillUp`.
+3. Desplazar los resultados una posición para obtener el siguiente día laborable estricto.
+4. Incorporar el resultado al calendario sin conservar columnas auxiliares.
+
+### Veamos cómo funciona
+
+| Date | IsBusinessDay | Fecha temporal | Después de Fill Up | NextBusinessDay |
+|---|---|---|---|---|
+| 21/12 | TRUE | 21/12 | 21/12 | 22/12 |
+| 22/12 | TRUE | 22/12 | 22/12 | 23/12 |
+| 23/12 | TRUE | 23/12 | 23/12 | 28/12 |
+| 24/12 | FALSE | null | 28/12 | 28/12 |
+| 25/12 | FALSE | null | 28/12 | 28/12 |
+| 26/12 | FALSE | null | 28/12 | 28/12 |
+| 27/12 | FALSE | null | 28/12 | 28/12 |
+| 28/12 | TRUE | 28/12 | 28/12 | 29/12 |
+| 29/12 | TRUE | 29/12 | 29/12 | 30/12 |
+
+El desplazamiento es necesario porque, si utilizáramos únicamente Fill Up, los días laborables devolverían su propia fecha.
+
+Esta solución evita realizar una búsqueda completa del calendario por cada registro.
+
+---
+
+## 3. Modificación del código M
+
+Volvé a **Advanced Editor**.
+
+Localizá el último bloque.
+
+```powerquery
+    // Identify business days
+    AddIsBusinessDay =
+        Table.AddColumn(
+            ExpandHolidayName,
+            "IsBusinessDay",
+            each not [IsWeekend]
+                and not [IsHoliday],
+            type logical
+        )
+
+in
+    AddIsBusinessDay
+```
+
+Reemplazalo por el siguiente.
+
+```powerquery
+    // Identify business days
+    AddIsBusinessDay =
+        Table.AddColumn(
+            ExpandHolidayName,
+            "IsBusinessDay",
+            each not [IsWeekend]
+                and not [IsHoliday],
+            type logical
+        ),
+
+    // Ensure chronological order
+    SortedCalendar =
+        Table.Sort(
+            AddIsBusinessDay,
+            {{"Date", Order.Ascending}}
+        ),
+
+    // Create temporary business date column
+    AddBusinessDate =
+        Table.AddColumn(
+            SortedCalendar,
+            "BusinessDate",
+            each if [IsBusinessDay]
+                then [Date]
+                else null,
+            type nullable date
+        ),
+
+    // Fill non-business days with the next business date
+    FillBusinessDate =
+        Table.FillUp(
+            AddBusinessDate,
+            {"BusinessDate"}
+        ),
+
+    // Shift business dates by one position
+    NextBusinessDayList =
+        List.Buffer(
+            List.Skip(
+                FillBusinessDate[BusinessDate],
+                1
+            ) & {null}
+        ),
+
+    // Add temporary row index
+    AddIndex =
+        Table.AddIndexColumn(
+            SortedCalendar,
+            "CalendarIndex",
+            0,
+            1,
+            Int64.Type
+        ),
+
+    // Assign next business day
+    AddNextBusinessDay =
+        Table.AddColumn(
+            AddIndex,
+            "NextBusinessDay",
+            each NextBusinessDayList{[CalendarIndex]},
+            type nullable date
+        ),
+
+    // Remove temporary index
+    FinalCalendar =
+        Table.RemoveColumns(
+            AddNextBusinessDay,
+            {"CalendarIndex"}
+        )
+
+in
+    FinalCalendar
+```
+
+## 4. Explicación de los nuevos Applied Steps
+
+| Applied Step | Función |
+|---|---|
+| SortedCalendar | Garantiza el orden cronológico antes del desplazamiento. |
+| AddBusinessDate | Crea una columna temporal con las fechas laborables. |
+| FillBusinessDate | Completa los días no laborables con la siguiente fecha laborable disponible. |
+| NextBusinessDayList | Desplaza las fechas una posición y almacena la lista en memoria. |
+| AddIndex | Crea un índice temporal para relacionar las posiciones. |
+| AddNextBusinessDay | Asigna el siguiente día laborable a cada registro. |
+| FinalCalendar | Elimina el índice auxiliar. |
+
+Utilizamos `List.Buffer` para materializar la lista de fechas en memoria y evitar su reevaluación repetida durante la asignación.
+
+## 5. Una consideración sobre el final del calendario
+
+Como nuestro calendario termina el 31 de diciembre de 2027, la última fila tendrá un valor `null` en `NextBusinessDay`.
+
+Esto es esperado, ya que todavía no existe una fecha posterior dentro del calendario generado.
+
+No representa un problema para nuestro período actual de monitoreo. Cuando entremos en 2027, la actualización dinámica extenderá el calendario hasta diciembre de 2028. Para entonces tendremos que mantener actualizada la tabla de feriados correspondiente.
+
+## 6. Estructura final esperada de Calendar
+
+| # | Column | Data Type |
+|---:|---|---|
+| 1 | Date | Date |
+| 2 | DayOfWeek | Text |
+| 3 | DayOfWeekNumber | Whole Number |
+| 4 | WeekStart | Date |
+| 5 | MonthStart | Date |
+| 6 | IsWeekend | True/False |
+| 7 | IsHoliday | True/False |
+| 8 | HolidayName | Text |
+| 9 | IsBusinessDay | True/False |
+| 10 | NextBusinessDay | Date |
+
+## 7. Verificaciones
+
+- [ ] La tabla conserva las **376 filas**.
+- [ ] La tabla contiene **10 columnas**.
+- [ ] `NextBusinessDay` tiene tipo Date.
+- [ ] El 21/12/2026 devuelve 22/12/2026.
+- [ ] El 23/12/2026 devuelve 28/12/2026.
+- [ ] Los días 24, 25, 26 y 27 de diciembre devuelven 28/12/2026.
+- [ ] El 31/12/2026 devuelve 04/01/2027.
+- [ ] Los días 1, 2 y 3 de enero devuelven 04/01/2027.
+- [ ] No quedan columnas auxiliares visibles.
+- [ ] No existen errores.
+
+**Por ahora seguí sin hacer Close & Load.**
+
+Una vez verificado este último bloque, tendremos terminada la construcción de `Calendar`. Antes de cargarla, quiero que evaluemos cuál es la mejor modalidad de carga para nuestros futuros KPI de volumen, teniendo en cuenta que necesitaremos contabilizar también los días con cero actividad y mantener la arquitectura optimizada.
+
+
+```
+hasta aqui todo valida
+```
+
+¡Excelente! ✅ Podemos dar por completados **BC-04 y BC-05**.
+
+Y sí, vamos a documentar detalladamente el mecanismo de `Fill Up`, incluyendo las tablas intermedias que permiten visualizar cómo se transforman los datos. Creo que es particularmente importante para el futuro mantenimiento de la herramienta y el *Knowledge Transfer*.
+
+## 1. ¿Qué significa columna temporal?
+
+Una columna temporal es una columna auxiliar que necesitamos para realizar un cálculo, pero que no necesitamos conservar en el resultado final.
+
+Pensalo como una variable auxiliar en C o C++. La utilizamos durante la ejecución de una función para obtener un resultado y después deja de ser necesaria.
+
+En nuestro caso tenemos dos columnas auxiliares.
+
+| Columna | Función | Presente en Calendar final |
+|---|---|---|
+| `BusinessDate` | Facilitar la búsqueda del siguiente día laborable. | No |
+| `CalendarIndex` | Relacionar cada fila con una posición de la lista desplazada. | No |
+| `NextBusinessDay` | Almacenar el resultado del cálculo. | Sí |
+
+De hecho, **podés visualizar todo el mecanismo sin modificar absolutamente nada de la query**.
+
+Dentro de Power Query, en *Applied Steps*, seleccioná sucesivamente los siguientes pasos.
+
+### A. AddBusinessDate
+
+Aquí aparece la columna temporal `BusinessDate`. Solo contiene una fecha cuando el día es laborable.
+
+| Date | IsBusinessDay | BusinessDate |
+|---|---|---|
+| 23/12 | TRUE | 23/12 |
+| 24/12 | FALSE | null |
+| 25/12 | FALSE | null |
+| 26/12 | FALSE | null |
+| 27/12 | FALSE | null |
+| 28/12 | TRUE | 28/12 |
+
+### B. FillBusinessDate
+
+Aquí se aplica `Table.FillUp`. Power Query rellena los valores vacíos utilizando el siguiente valor disponible que encuentra debajo.
+
+| Date | IsBusinessDay | BusinessDate |
+|---|---|---|
+| 23/12 | TRUE | 23/12 |
+| 24/12 | FALSE | **28/12** |
+| 25/12 | FALSE | **28/12** |
+| 26/12 | FALSE | **28/12** |
+| 27/12 | FALSE | **28/12** |
+| 28/12 | TRUE | 28/12 |
+
+### C. NextBusinessDayList
+
+Aquí se extrae la columna anterior como una lista y se desplazan sus valores una posición hacia arriba.
+
+Esto permite que el propio 23 de diciembre también tenga como siguiente día laborable el 28 de diciembre.
+
+### D. FinalCalendar
+
+Finalmente recuperamos el calendario con el resultado calculado, sin conservar las columnas auxiliares.
+
+| Date | IsBusinessDay | NextBusinessDay |
+|---|---|---|
+| 23/12 | TRUE | **28/12** |
+| 24/12 | FALSE | **28/12** |
+| 25/12 | FALSE | **28/12** |
+| 26/12 | FALSE | **28/12** |
+| 27/12 | FALSE | **28/12** |
+| 28/12 | TRUE | **29/12** |
+
+Podés recorrer los *Applied Steps* tranquilamente. Después volvé a seleccionar `FinalCalendar`.
+
+---
+
+## 2. Documentación técnica prevista
+
+Para que quede establecido desde ahora, propongo que el documento correspondiente a esta etapa tenga la siguiente estructura, manteniendo el estilo de nuestra documentación anterior.
+
+### Business Calendar & Operational Date — Technical Guide
+
+| Section | Content |
+|---|---|
+| 1. Overview | Objetivo, alcance y relación con los KPI. |
+| 2. Business Rules | Días laborables, horarios, feriados y cut-off. |
+| 3. Architecture Overview | Diagrama de dependencias y flujo de transformación. |
+| 4. Configuration Table | Descripción de parámetros, tipos y mantenimiento. |
+| 5. Holidays Table | Descripción de columnas, validaciones y mantenimiento. |
+| 6. Calendar Query | Objetivo, fuentes y generación dinámica del calendario. |
+| 7. Calendar Data Dictionary | Descripción individual de las 10 columnas. |
+| 8. Applied Steps | Explicación individual de cada transformación y su propósito. |
+| 9. Next Business Day Calculation | Explicación detallada de Fill Up, desplazamiento, índice y columnas auxiliares. |
+| 10. Operational Date Calculation | Aplicación del cut-off y asignación de fechas operativas. |
+| 11. Data Integration | Integración con Email_Activity. |
+| 12. Data Quality Controls | Controles de integridad y consistencia. |
+| 13. Testing and Validation | Casos de prueba y resultados obtenidos. |
+| 14. Maintenance and Limitations | Actualización anual de feriados, excepciones y limitaciones conocidas. |
+| Appendix A | Código M completo y comentado. |
+
+En particular, la sección 9 incluirá los ejemplos visuales de las transformaciones intermedias y la justificación de la estrategia de optimización.
+
+La documentación definitiva la prepararemos cuando terminemos la integración, para que refleje fielmente la arquitectura implementada.
+
+---
+
+# 3. ¿Cómo cargamos Calendar?
+
+Después de considerar los KPI que necesitamos desarrollar, mi recomendación es **cargar Calendar como una tabla en una hoja independiente de Excel**.
+
+Aunque anteriormente priorizamos las queries *Connection Only*, en este caso existe una razón funcional para disponer de la tabla.
+
+| Necesidad | Beneficio de tener Calendar cargada |
+|---|---|
+| Average Volume per Calendar Day | Contabilizar todos los días del período. |
+| Average Volume per Business Day | Contabilizar exclusivamente días laborables. |
+| Zero Activity Days | Identificar fechas sin actividad registrada. |
+| Data Quality | Verificar visualmente feriados y clasificación laboral. |
+| KPI Calculations | Permitir referencias estructuradas desde fórmulas de Excel. |
+| Knowledge Transfer | Facilitar la comprensión y auditoría del calendario. |
+
+Además, estamos hablando de una tabla de apenas 376 filas y 10 columnas, con un crecimiento aproximado de 365 filas anuales.
+
+El impacto sobre el tamaño del archivo será reducido.
+
+## 4. Procedamos con Close & Load
+
+1. Seleccioná el último *Applied Step*, `FinalCalendar`.
+2. Ir a **Home**.
+3. Abrir el desplegable de **Close & Load**.
+4. Seleccionar **Close & Load To...**.
+5. Seleccionar **Table**.
+6. Seleccionar **New worksheet**.
+7. Dejar desmarcada la opción **Add this data to the Data Model**.
+8. Confirmar con **OK**.
+
+Una vez en Excel:
+
+- Renombrá la hoja como `Calendar`.
+- Verificá en **Table Design → Table Name** que la tabla se llame `Calendar`.
+- Aplicá a las columnas de fecha el mismo formato visual que utilizaste en `Email_Activity`.
+- Podés aplicar *Freeze Top Row* para facilitar la navegación.
+
+## 5. Estado de nuestra arquitectura
+
+Una vez realizada la carga, deberíamos tener lo siguiente.
+
+| Query | Load Mode |
+|---|---|
+| MailIncoming | Table |
+| MailOutgoing | Table |
+| Incoming_Standardized | Connection Only |
+| Outgoing_Standardized | Connection Only |
+| Email_Activity | Table |
+| **Calendar** | **Table** |
+
+**Total de queries: 6.**  
+**Total de queries cargadas en hojas: 4.**  
+**Total de queries auxiliares: 2.**
+
+Hemos incorporado toda la lógica del calendario, incluyendo configuración, feriados, fines de semana y cálculo del siguiente día laborable, mediante una única query adicional.
+
+## 6. Estado del milestone
+
+| ID | Milestone | Estado |
+|---|---|---|
+| BC-01 | Business Rules Definition | ✅ Definido provisionalmente |
+| BC-02 | Working Hours Configuration | ✅ Implementado |
+| BC-03 | Holidays Table | ✅ Implementado |
+| BC-04 | Calendar Table Creation | ✅ Implementado y validado |
+| BC-05 | Business Day Classification | ✅ Implementado y validado |
+| BC-06 | Business Hours Classification | ⬜ Pendiente |
+| BC-07 | Operational Day Calculation | ⬜ Pendiente |
+| BC-08 | Integration and Data Quality Controls | ⬜ Pendiente |
+| BC-09 | Testing and Validation | 🟡 Parcialmente realizado |
+| BC-10 | Technical Documentation | ⬜ Pendiente |
+
+Una vez cargado el calendario, quiero que revisemos **cómo integrarlo con `Email_Activity` aprovechando los atributos temporales que ambas tablas ya tienen en común**, para evitar reintroducir transformaciones duplicadas después del trabajo de optimización que acabamos de finalizar.
+
+```
+
+se ha copiado el codigo M de email activity
+
+y las fechas minimas y maxima del dataset actual
+
+```
+
+Perfecto. Ahora que tenemos el código M real y las fechas mínimas y máximas de `Email_Activity`, podemos tomar una decisión de arquitectura con mayor fundamento.
+
+Además, tenemos la ventaja de que estamos trabajando con una casilla de prueba de IT, lo que nos permite realizar pruebas de regresión antes de implementar la solución para las casillas de la demandante.
+
+# 1. Resultado del Integration Assessment
+
+| Parámetro | Valor |
+|---|---|
+| Minimum EventDay | 11/12/2026 |
+| Maximum EventDay | 28/12/2026 |
+| Monitoring Start Date | 21/12/2026 |
+| Monitoring Start Time | 13:53 |
+| Calendar Start Date | 21/12/2026 |
+| Calendar End Date | 31/12/2027 |
+| Calendar Coverage | ⚠️ Parcial |
+| Pre-reporting Records Control | ✅ Existente |
+
+Tenemos una diferencia de diez días entre el comienzo del dataset y el comienzo del calendario.
+
+Esto confirma que la precaución que planteábamos antes de realizar el Merge era pertinente.
+
+Sin embargo, **no modificaría los registros originales ni eliminaría los registros anteriores al 21 de diciembre**.
+
+Esos registros son particularmente útiles para comprobar que nuestros controles de calidad y las reglas de reporting funcionan correctamente.
+
+# 2. Separar Calendar Coverage de Monitoring Period
+
+Creo que aquí tenemos una oportunidad de mejorar el diseño conceptual de la herramienta.
+
+Actualmente utilizamos `Monitoring Start Date` para determinar dos cosas diferentes:
+
+- Desde cuándo consideramos que los datos son suficientemente fiables para el reporting.
+- Desde cuándo generamos fechas en nuestra tabla Calendar.
+
+Estas dos necesidades pueden gestionarse independientemente.
+
+| Concepto | Propósito |
+|---|---|
+| Calendar Coverage | Proporcionar atributos temporales a los registros disponibles. |
+| Monitoring Period | Determinar qué registros son elegibles para los KPI. |
+| Pre-reporting Records | Identificar registros anteriores al comienzo oficial del monitoreo. |
+
+Mi recomendación es mantener el 21 de diciembre a las 13:53 como inicio oficial del monitoreo y ampliar la cobertura del calendario.
+
+## 3. ¿Cómo ampliar el calendario?
+
+Tenemos tres alternativas.
+
+| Alternativa | Ventajas | Desventajas |
+|---|---|---|
+| A. Mantener el calendario actual | No requiere modificaciones. | Los registros anteriores perderían atributos temporales al centralizarlos. |
+| B. Comenzar el calendario el 1 de enero del año de inicio del monitoreo | Simple, automática e independiente de las queries de correo. | Genera algunas fechas adicionales. |
+| C. Calcular el inicio según la fecha mínima de los correos | Cobertura ajustada a los datos disponibles. | Introduce dependencias adicionales y riesgo de referencias circulares si utilizamos Email_Activity. |
+
+**Recomiendo la alternativa B.**
+
+Con nuestra configuración actual, Calendar abarcaría dos años completos.
+
+| Parámetro | Actual | Propuesto |
+|---|---|---|
+| Calendar Start Date | 21/12/2026 | 01/01/2026 |
+| Calendar End Date | 31/12/2027 | 31/12/2027 |
+| Calendar Rows | 376 | 730 |
+| Monitoring Start Date | 21/12/2026 | 21/12/2026 |
+| Monitoring Start Time | 13:53 | 13:53 |
+| Queries adicionales | 0 | 0 |
+
+El incremento de filas es insignificante para nuestro modelo.
+
+También nos permitirá trabajar con años completos si posteriormente necesitamos realizar comparaciones anuales.
+
+Hay una única consideración. Como actualmente `tbl_Holidays` comienza en diciembre de 2026, las fechas anteriores tendrán atributos de calendario correctos, pero su clasificación laboral podría estar incompleta. Esto no afecta al período oficial de reporting actual. Podemos completar posteriormente los feriados de 2026.
+
+Para futuras implementaciones también convendrá incluir un control que detecte eventos anteriores al comienzo del calendario.
+
+---
+
+# 4. Revisión del código M de Email_Activity
+
+He revisado cada bloque del código que me compartiste. La estructura que conseguimos durante la optimización anterior facilita considerablemente esta integración.
+
+| Section | Current Purpose | Proposed Action |
+|---|---|---|
+| 01. Data Consolidation | Append Incoming & Outgoing | 🟢 Keep |
+| 02. Event Identification | Sharepoint_ID y Event_ID | 🟢 Keep |
+| 03. Timestamp Validation | Check_Date | 🟢 Keep |
+| 04. Date and Time Extraction | EventDay, EventTime, EventHour | 🟢 Keep |
+| 05. Weekday Attributes | DayOfWeekNumber, DayOfWeekName | 🔄 Replace |
+| 06. Reporting Period Attributes | WeekStart, MonthStart | 🔄 Replace |
+| 07. Final Dataset Structure | Column order | 🟡 Update |
+| Changed Type | MessageID como texto | 🟢 Keep |
+
+Las secciones 05 y 06 se sustituirán por un único bloque de integración con Calendar.
+
+## Un detalle importante que detecté
+
+Tenemos una pequeña diferencia en la nomenclatura.
+
+| Calendar | Email_Activity |
+|---|---|
+| DayOfWeek | DayOfWeekName |
+| DayOfWeekNumber | DayOfWeekNumber |
+| WeekStart | WeekStart |
+| MonthStart | MonthStart |
+
+También utilizamos dos configuraciones regionales diferentes.
+
+| Query | Language |
+|---|---|
+| Calendar | `"en-US"` |
+| Email_Activity | `"en-GB"` |
+
+Ambas generan los mismos nombres completos de los días en inglés.
+
+Cuando realicemos el Merge, utilizaremos la posibilidad que ofrece `Table.ExpandTableColumn` de asignar nombres a las columnas durante la expansión.
+
+De esta manera, `Calendar[DayOfWeek]` se incorporará como `Email_Activity[DayOfWeekName]`.
+
+**No tendremos que modificar las PivotTables ni el HeatMap por este cambio de nomenclatura.**
+
+---
+
+# 5. Arquitectura final propuesta para Email_Activity
+
+```mermaid
+flowchart TD
+    A[MailIncoming_Standarized] --> C
+    B[MailOutgoing_Standarized] --> C
+
+    subgraph Email_Activity
+        C[01. Data Consolidation]
+        C --> D[02. Event Identification]
+        D --> E[03. Timestamp Validation]
+        E --> F[04. Date and Time Extraction]
+        F --> G[05. Calendar Integration]
+        G --> H[06. Business Hours Classification]
+        H --> I[07. Operational Day Calculation]
+        I --> J[08. Final Dataset Structure]
+    end
+
+    K[Calendar] --> G
+    L[tbl_configuration] --> H
+    L --> I
+
+    style C fill:#dae8fc,stroke:#6c8ebf,color:#222
+    style D fill:#dae8fc,stroke:#6c8ebf,color:#222
+    style E fill:#dae8fc,stroke:#6c8ebf,color:#222
+    style F fill:#dae8fc,stroke:#6c8ebf,color:#222
+    style G fill:#d5e8d4,stroke:#82b366,color:#222
+    style H fill:#d5e8d4,stroke:#82b366,color:#222
+    style I fill:#d5e8d4,stroke:#82b366,color:#222
+    style J fill:#dae8fc,stroke:#6c8ebf,color:#222
+    style K fill:#fff2cc,stroke:#bf9000,color:#222
+    style L fill:#fff2cc,stroke:#bf9000,color:#222
+```
+
+En azul figuran los bloques existentes que conservaremos o adaptaremos. En verde, los nuevos bloques.
+
+Utilizaremos directamente la **query `Calendar`** como origen del Merge, evitando volver a importar desde Excel la tabla `tbl_Calendar`.
+
+## Columnas que recuperaremos de Calendar
+
+| Column | Usage | Final Dataset |
+|---|---|---|
+| DayOfWeekNumber | Existing reporting | Yes |
+| DayOfWeekName | Existing reporting | Yes |
+| WeekStart | Existing reporting | Yes |
+| MonthStart | Existing reporting | Yes |
+| IsBusinessDay | Business day KPIs | Yes |
+| NextBusinessDay | Operational day calculation | Temporary |
+
+Por ahora evitaría incorporar `HolidayName`, `IsHoliday` e `IsWeekend` a `Email_Activity`, dado que podemos consultarlas directamente en Calendar y todavía no tenemos un KPI que requiera distinguirlas individualmente a nivel de correo.
+
+Así mantenemos el dataset lo más ligero posible.
+
+---
+
+# 6. Primer paso práctico — Ampliar Calendar
+
+Antes de tocar `Email_Activity`, hagamos esta pequeña modificación en Calendar.
+
+Abrí la query `Calendar` y dirigite a **Advanced Editor**.
+
+Localizá el siguiente bloque.
+
+```powerquery
+    // Retrieve monitoring start date
+    StartDate =
+        Date.From(
+            Configuration{
+                [Parameter="Monitoring Start Date"]
+            }[Value]
+        ),
+```
+
+Reemplazalo por el siguiente.
+
+```powerquery
+    // Retrieve official monitoring start date
+    MonitoringStartDate =
+        Date.From(
+            Configuration{
+                [Parameter="Monitoring Start Date"]
+            }[Value]
+        ),
+
+    // Generate calendar from the beginning
+    // of the monitoring start year
+    StartDate =
+        Date.StartOfYear(MonitoringStartDate),
+```
+
+No necesitamos modificar ninguna otra parte del código.
+
+El resto de los Applied Steps utilizará automáticamente el nuevo valor de `StartDate`.
+
+## 7. Verificaciones
+
+| Control | Expected Result |
+|---|---|
+| MonitoringStartDate | 21/12/2026 |
+| StartDate | 01/01/2026 |
+| EndDate | 31/12/2027 |
+| NumberOfDays | 730 |
+| Total columns | 10 |
+| Minimum Calendar Date | 01/01/2026 |
+| Maximum Calendar Date | 31/12/2027 |
+| NextBusinessDay for 23/12/2026 | 28/12/2026 |
+| NextBusinessDay for 31/12/2026 | 04/01/2027 |
+| Query errors | 0 |
+
+Si todas las verificaciones son satisfactorias, esta vez sí podés hacer **Close & Load**.
+
+No modifiques la fecha de inicio en `tbl_configuration` ni el control de *Pre-reporting Records*.
+
+---
+
+## 8. Próxima etapa — Prueba de regresión
+
+Antes de sustituir las secciones 05 y 06 de `Email_Activity`, quiero que volvamos a aplicar la metodología de validación que utilizamos durante la optimización anterior.
+
+Conservaremos temporalmente una copia estática del dataset actual para poder comprobar que, después del Merge:
+
+- La cantidad de registros permanece idéntica para el mismo conjunto de eventos.
+- Ningún `Event_ID` desaparece ni se duplica.
+- Las 18 columnas originales conservan sus valores y tipos.
+- Los registros anteriores al período de monitoreo conservan sus atributos temporales.
+- Los registros con timestamps ausentes o inválidos siguen presentes.
+- Las PivotTables existentes continúan funcionando.
+- Los controles de Data Quality siguen siendo satisfactorios.
+
+Esta vez tendremos una ventaja adicional. Ya conocemos la metodología de comparación y sabemos que funciona.
+
+**No necesitaremos crear ninguna query permanente adicional para realizar esta integración.**
