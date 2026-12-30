@@ -1920,6 +1920,757 @@ Para esa segunda sección utilizaremos `XLOOKUP` y funciones de comparación que
 
 **Por ahora implementemos RT-01 a RT-06.** Es importante que la unicidad y la correspondencia de los identificadores estén verificadas antes de utilizarlos como clave para comparar el resto de las columnas.
 
+```
+perfecto la tabla obtenida es tal cual la esperada en tu mensaje. nos falta entonces la segunda seccion con xlookup
+```
+¡Perfecto! Tenemos entonces los primeros seis tests de regresión superados. ✅
+
+Ya hemos comprobado que ambas implementaciones tienen:
+
+- La misma cantidad de registros.
+- La misma cantidad de columnas.
+- Los mismos nombres y orden de columnas.
+- Ausencia de identificadores vacíos.
+- Ausencia de identificadores duplicados.
+- Correspondencia entre los identificadores de ambos datasets.
+
+Ahora vamos a comprobar el contenido de cada registro.
+
+# AR-04.4 — RT-07 — Field-by-field Data Equivalence
+
+## 1. ¿Cómo funcionará la comparación?
+
+Utilizaremos `XLOOKUP` para localizar cada registro de la tabla original en la tabla refactorizada mediante su `Event_ID`.
+
+Por ejemplo, imaginemos que tenemos estos dos datasets.
+
+**Email_Activity**
+
+| Event_ID | EventHour |
+|---|---:|
+| IN-1 | 10 |
+| IN-2 | 14 |
+| IN-3 | 16 |
+
+**TEST_Email_Activity**
+
+| Event_ID | EventHour |
+|---|---:|
+| IN-3 | 16 |
+| IN-1 | 10 |
+| IN-2 | 15 |
+
+La comparación debería producir el siguiente resultado:
+
+| Event_ID | Original | Refactored | Result |
+|---|---:|---:|---|
+| IN-1 | 10 | 10 | PASS |
+| IN-2 | 14 | 15 | FAIL |
+| IN-3 | 16 | 16 | PASS |
+
+Aunque los registros estén ordenados de manera diferente, podremos detectar exactamente qué campo presenta diferencias.
+
+También contemplaremos un detalle importante de nuestro modelo: **las celdas vacías deben distinguirse de los valores numéricos iguales a cero**. Esto es relevante especialmente para `EventHour`, `FromEmail` y `ToEmail`.
+
+# 2. Crear la estructura
+
+Continuaremos en la hoja `TEST_Regression`.
+
+En **A13** escribí:
+
+**02 — Field-by-field Data Equivalence**
+
+A partir de **A15**, copiá el siguiente contenido:
+
+```text
+Test ID	Field	Records Compared	Mismatches	Status
+RT-07.01	Sharepoint_ID
+RT-07.02	Event_ID
+RT-07.03	Mailbox
+RT-07.04	Direction
+RT-07.05	FromEmail
+RT-07.06	ToEmail
+RT-07.07	EventDateTime
+RT-07.08	EventDay
+RT-07.09	EventTime
+RT-07.10	EventHour
+RT-07.11	DayOfWeekNumber
+RT-07.12	DayOfWeekName
+RT-07.13	WeekStart
+RT-07.14	MonthStart
+RT-07.15	Check_Date
+RT-07.16	MessageID
+RT-07.17	ConversationID
+RT-07.18	InternetMessageID
+```
+
+La tabla ocupará el rango A15:E33.
+
+Incluyo nuevamente `Event_ID` porque esta vez también comprobaremos la coincidencia exacta de mayúsculas y minúsculas.
+
+# 3. Records Compared — Columna C
+
+En **C16** escribí:
+
+```excel
+=ROWS(Email_Activity[Event_ID])
+```
+
+Arrastrá la fórmula hasta C33.
+
+Todas las filas deberían mostrar 62.
+
+# 4. Mismatches — Columna D
+
+Aquí está la parte más interesante.
+
+En lugar de escribir 18 fórmulas diferentes, vamos a construir **una única fórmula reutilizable** que identifique automáticamente la columna que debe comparar utilizando el nombre escrito en la columna B.
+
+Utilizaremos las siguientes funciones:
+
+| Function | Purpose |
+|---|---|
+| LET | Definir variables internas |
+| XMATCH | Identificar la posición de cada columna |
+| INDEX | Recuperar los valores de la columna seleccionada |
+| XLOOKUP | Encontrar el registro equivalente mediante Event_ID |
+| ISBLANK | Identificar celdas vacías |
+| ISTEXT | Identificar valores de texto |
+| ISNUMBER | Identificar valores numéricos |
+| EXACT | Comparar textos respetando mayúsculas y minúsculas |
+| SUMPRODUCT | Contabilizar las diferencias |
+
+### Fórmula para D16
+
+```excel
+=LET(
+fieldName,B16,
+originalIDs,Email_Activity[Event_ID],
+testIDs,TEST_Email_Activity[Event_ID],
+originalCol,XMATCH(fieldName,Email_Activity[#Headers]),
+testCol,XMATCH(fieldName,TEST_Email_Activity[#Headers]),
+original,INDEX(Email_Activity,0,originalCol),
+test,INDEX(TEST_Email_Activity,0,testCol),
+matched,XLOOKUP(originalIDs,testIDs,test),
+originalBlank,ISBLANK(original),
+testBlank,XLOOKUP(originalIDs,testIDs,ISBLANK(test)),
+originalText,ISTEXT(original),
+testText,XLOOKUP(originalIDs,testIDs,ISTEXT(test)),
+originalNumber,ISNUMBER(original),
+testNumber,XLOOKUP(originalIDs,testIDs,ISNUMBER(test)),
+sameValue,IF(originalText,EXACT(original,matched),original=matched),
+sameType,(originalText=testText)*(originalNumber=testNumber),
+sameBlank,originalBlank=testBlank,
+SUMPRODUCT(--(sameValue*sameType*sameBlank=0))
+)
+```
+
+## ¿Qué está haciendo esta fórmula?
+
+Como tenés conocimientos de programación, creo que te resultará bastante familiar la lógica de `LET`.
+
+### A. Definición de variables
+
+```excel
+fieldName,B16
+```
+
+Es conceptualmente equivalente a declarar una variable que contiene el nombre del campo que queremos analizar.
+
+### B. Identificación dinámica de la columna
+
+```excel
+originalCol,XMATCH(fieldName,Email_Activity[#Headers])
+```
+
+Busca el nombre del campo entre los encabezados y devuelve su posición.
+
+Por ejemplo:
+
+| Field | Position |
+|---|---:|
+| Sharepoint_ID | 1 |
+| Event_ID | 2 |
+| Mailbox | 3 |
+| EventDateTime | 7 |
+| InternetMessageID | 18 |
+
+### C. Recuperación de los registros correspondientes
+
+```excel
+matched,XLOOKUP(originalIDs,testIDs,test)
+```
+
+Para cada identificador original, recupera el valor correspondiente de la tabla refactorizada.
+
+### D. Verificación del contenido
+
+La fórmula realiza tres comprobaciones complementarias.
+
+| Original | Refactored | Expected |
+|---|---|---|
+| `Incoming` | `Incoming` | PASS |
+| `Incoming` | `incoming` | FAIL |
+| 15 | 15 | PASS |
+| 15 | 16 | FAIL |
+| 15 numérico | "15" texto | FAIL |
+| Vacío | Vacío | PASS |
+| Vacío | 0 | FAIL |
+
+Las fechas y horas se comparan utilizando sus valores numéricos internos de Excel, independientemente de su formato visual.
+
+Esta prueba verifica los valores cargados en Excel. Los tipos específicos de Power Query, como Date, Time y Date/Time, quedan cubiertos por la revisión previa de los tipos en el editor.
+
+### E. Contabilización de diferencias
+
+```excel
+SUMPRODUCT(--(sameValue*sameType*sameBlank=0))
+```
+
+Cuenta cuántos registros presentan alguna diferencia para el campo analizado.
+
+El resultado esperado es siempre **0**.
+
+# 5. Status — Columna E
+
+En **E16** escribí:
+
+```excel
+=IF(D16=0,"PASS","FAIL")
+```
+
+Si la fórmula de D16 funciona correctamente, arrastrá ambas fórmulas hasta la fila 33.
+
+Aplicá el mismo formato condicional que utilizamos en la primera sección.
+
+# 6. Resultado esperado
+
+| Test ID | Field | Compared | Mismatches | Status |
+|---|---|---:|---:|---|
+| RT-07.01 | Sharepoint_ID | 62 | 0 | PASS |
+| RT-07.02 | Event_ID | 62 | 0 | PASS |
+| RT-07.03 | Mailbox | 62 | 0 | PASS |
+| RT-07.04 | Direction | 62 | 0 | PASS |
+| RT-07.05 | FromEmail | 62 | 0 | PASS |
+| RT-07.06 | ToEmail | 62 | 0 | PASS |
+| RT-07.07 | EventDateTime | 62 | 0 | PASS |
+| RT-07.08 | EventDay | 62 | 0 | PASS |
+| RT-07.09 | EventTime | 62 | 0 | PASS |
+| RT-07.10 | EventHour | 62 | 0 | PASS |
+| RT-07.11 | DayOfWeekNumber | 62 | 0 | PASS |
+| RT-07.12 | DayOfWeekName | 62 | 0 | PASS |
+| RT-07.13 | WeekStart | 62 | 0 | PASS |
+| RT-07.14 | MonthStart | 62 | 0 | PASS |
+| RT-07.15 | Check_Date | 62 | 0 | PASS |
+| RT-07.16 | MessageID | 62 | 0 | PASS |
+| RT-07.17 | ConversationID | 62 | 0 | PASS |
+| RT-07.18 | InternetMessageID | 62 | 0 | PASS |
+
+---
+
+# 7. Global Regression Test Result
+
+Agregaría finalmente un pequeño resumen en la misma hoja.
+
+En **A35**:
+
+**03 — Regression Test Summary**
+
+| Cell | Description | Formula |
+|---|---|---|
+| A37 | Total Tests | |
+| B37 | | `=COUNTA(A6:A11)+COUNTA(A16:A33)` |
+| A38 | Total Field Comparisons | |
+| B38 | | `=SUM(C16:C33)` |
+| A39 | Total Mismatches | |
+| B39 | | `=SUM(D16:D33)` |
+| A40 | Global Regression Result | |
+| B40 | | `=IF(AND(COUNTIF(E6:E11,"PASS")=6,COUNTIF(E16:E33,"PASS")=18),"PASS","FAIL")` |
+
+Deberíamos obtener:
+
+| Regression Test Summary | Result |
+|---|---:|
+| Total Tests | 24 |
+| Total Field Comparisons | 1,116 |
+| Total Mismatches | 0 |
+| **Global Regression Result** | **PASS** |
+
+---
+
+**Te sugiero comenzar probando únicamente la fórmula de D16.** Es una fórmula más compleja que las que hemos utilizado hasta ahora y quiero comprobar que tu instalación de Excel evalúe correctamente los arrays dinámicos.
+
+Si funciona, extendela al resto de las filas.
+
+Una vez que obtengamos los resultados, también me gustaría realizar una pequeña prueba negativa controlada para demostrar que nuestro mecanismo de regresión detecta efectivamente una diferencia introducida en los datos de prueba antes de aprobar la sustitución de las queries originales.
+
+
+```
+todo se creo bien y como esperadp
+```
+
+¡Excelente! Entonces hemos completado satisfactoriamente la prueba de equivalencia entre ambas implementaciones. 🎉
+
+El problema de las comillas era simplemente un artefacto del copiado de la fórmula.
+
+# AR-04.4 — Dataset Equivalence Validation ✅
+
+## Regression Test Results
+
+| Metric | Result |
+|---|---:|
+| Original dataset records | 62 |
+| Refactored dataset records | 62 |
+| Columns compared | 18 |
+| Structural and integrity tests | 6 |
+| Field equivalence tests | 18 |
+| Total tests executed | 24 |
+| Total field comparisons | 1,116 |
+| Missing records | 0 |
+| Duplicate Event_ID | 0 |
+| Data mismatches | 0 |
+| **Global Regression Result** | **PASS** |
+
+Esto nos permite afirmar que la nueva implementación produce resultados equivalentes a la original para el conjunto de datos evaluado.
+
+Hemos conseguido reducir considerablemente la complejidad del código M manteniendo los resultados existentes.
+
+# AR-04.4.1 — Negative Testing
+
+Antes de sustituir las queries originales, quiero realizar una última prueba que considero especialmente interesante desde el punto de vista de QA.
+
+**Vamos a comprobar que nuestro sistema de validación sea capaz de detectar un error introducido deliberadamente.**
+
+En términos de testing, también queremos verificar que nuestros tests efectivamente funcionen.
+
+## Paso 1. Modificar un valor de prueba
+
+Andá a la hoja `TEST_Email_Activity`.
+
+Importante: exclusivamente la hoja TEST.
+
+1. Localizá la columna `EventHour`.
+2. Seleccioná cualquier registro que tenga un valor numérico.
+3. Anotá su valor original.
+4. Modificá manualmente ese valor por otro diferente, por ejemplo, cambiá 14 por 15.
+5. No ejecutes Refresh todavía.
+
+## Paso 2. Revisar TEST_Regression
+
+Deberíamos obtener los siguientes resultados:
+
+| Control | Expected Result |
+|---|---|
+| RT-01 a RT-06 | PASS |
+| RT-07.10 — EventHour | FAIL |
+| EventHour Mismatches | 1 |
+| Remaining field comparisons | PASS |
+| Total Mismatches | 1 |
+| Global Regression Result | FAIL |
+
+Esto demostraría que nuestro mecanismo es capaz de detectar una diferencia individual entre las 1.116 comparaciones realizadas.
+
+## Paso 3. Restaurar el dataset
+
+Hacé clic derecho dentro de la tabla `TEST_Email_Activity` y seleccioná **Refresh**.
+
+Power Query debería volver a generar los datos desde sus fuentes, reemplazando la modificación manual.
+
+Verificá que:
+
+- [ ] El valor original de EventHour haya sido restaurado.
+- [ ] RT-07.10 vuelva a mostrar PASS.
+- [ ] Total Mismatches vuelva a ser 0.
+- [ ] Global Regression Result vuelva a mostrar PASS.
+
+Si ingresaron nuevos correos durante la prueba, actualizá también el dataset original para que ambos tengan el mismo alcance.
+
+---
+
+# Estado de la refactorización
+
+| Task | Status |
+|---|---|
+| AR-04.1 — TEST_Incoming | ✅ Completed |
+| AR-04.2 — TEST_Outgoing | ✅ Completed |
+| AR-04.3 — TEST_Email_Activity | ✅ Completed |
+| AR-04.4 — Dataset Equivalence Validation | ✅ Completed |
+| AR-04.4.1 — Negative Testing | 🔵 In progress |
+| AR-04.5 — Production Query Replacement | ⬜ Pending |
+| AR-04.6 — Obsolete Query Removal | ⬜ Pending |
+| AR-05 — Final Architecture Validation | ⬜ Pending |
+| AR-06 — Technical Documentation | ⬜ Pending |
+
+Una vez superada esta prueba, podremos proceder al reemplazo de las queries originales, conservando la identidad de `Email_Activity` para evitar romper las dependencias de las Pivot Tables, Data Quality y KPI Calculations.
+
+También conservaría la documentación de estas pruebas de regresión como parte del proyecto. Es una evidencia muy útil de la metodología de desarrollo y validación que estás aplicando durante tu internship.
+
+
+```
+
+la prueba fue superada exitosamente
+
+```
+
 
 =======
 
+¡Excelente! Con esto damos por superada también la prueba negativa. Hemos comprobado tanto la equivalencia de los datasets como la capacidad de nuestro mecanismo de validación para detectar discrepancias.
+
+# AR-04.4.1 — Negative Testing ✅
+
+| Test scenario | Expected | Actual | Status |
+|---|---|---|---|
+| Initial dataset comparison | PASS | PASS | ✅ |
+| Manual modification of EventHour | 1 mismatch | 1 mismatch | ✅ |
+| RT-07.10 | FAIL | FAIL | ✅ |
+| Global Regression Result | FAIL | FAIL | ✅ |
+| Restoration through Refresh | Original value | Original value | ✅ |
+| Final Regression Result | PASS | PASS | ✅ |
+
+Con esto tenemos evidencia suficiente para proceder al reemplazo controlado de las queries originales para los datos evaluados.
+
+---
+
+# AR-04.5 — Production Query Replacement
+
+Ahora vamos a implementar la arquitectura definitiva.
+
+Hay una decisión técnica importante: **vamos a conservar las queries originales y reemplazar su código M con el código que ya hemos validado.**
+
+Así preservaremos sus nombres, configuraciones de carga y dependencias existentes.
+
+## 1. Arquitectura objetivo
+
+| Query | Action | Final configuration |
+|---|---|---|
+| MailIncoming | Preserve | Loaded |
+| MailOutgoing | Preserve | Loaded |
+| MailIncoming_Processed_1 | Remove later | — |
+| MailOutgoing_Processed_1 | Remove later | — |
+| MailIncoming_Standarized | Replace M code | Connection Only |
+| MailOutgoing_Standarized | Replace M code | Connection Only |
+| Email_Activity | Replace M code | Loaded |
+| TEST_Incoming | Remove later | — |
+| TEST_Outgoing | Remove later | — |
+| TEST_Email_Activity | Remove later | — |
+
+## 2. Crear un punto de restauración
+
+Antes de continuar, guardaría una copia del workbook en su estado actual, incluyendo las pruebas de regresión satisfactorias.
+
+Nombre sugerido:
+
+`Email_KPI_PreRefactoring_Validated_20261230.xlsx`
+
+Esta copia también nos servirá como evidencia de las pruebas realizadas.
+
+## 3. Reemplazar MailIncoming_Standarized
+
+1. Abrí Power Query Editor.
+2. Seleccioná `TEST_Incoming`.
+3. Abrí **Advanced Editor**.
+4. Copiá todo el código M.
+5. Presioná Cancel.
+6. Seleccioná `MailIncoming_Standarized`.
+7. Abrí **Advanced Editor**.
+8. Reemplazá todo el código existente por el que acabás de copiar.
+9. Presioná Done.
+
+Verificá que el primer paso sea:
+
+```powerquery
+Source = MailIncoming,
+```
+
+Esta query ya no deberá depender de `MailIncoming_Processed_1`.
+
+## 4. Reemplazar MailOutgoing_Standarized
+
+Repetí el mismo procedimiento copiando el código de `TEST_Outgoing` dentro de `MailOutgoing_Standarized`.
+
+Verificá que el primer paso sea:
+
+```powerquery
+Source = MailOutgoing,
+```
+
+**Importante:** durante estos dos reemplazos es posible que `Email_Activity` muestre temporalmente errores porque todavía espera recibir las columnas temporales de las queries anteriores.
+
+Es un comportamiento previsible durante esta migración.
+
+No ejecutes Close & Load ni Refresh All hasta completar el siguiente paso.
+
+## 5. Reemplazar Email_Activity
+
+En este caso tendremos que realizar una pequeña modificación al código validado.
+
+1. Abrí el Advanced Editor de `TEST_Email_Activity`.
+2. Copiá todo el código, incluyendo el último paso que agregaste para convertir `MessageID` a Text.
+3. Abrí el Advanced Editor de `Email_Activity`.
+4. Reemplazá todo su contenido.
+5. Modificá exclusivamente las referencias del comienzo.
+
+### Código actual de TEST_Email_Activity
+
+```powerquery
+CombinedEvents = Table.Combine(
+    {
+        TEST_Incoming,
+        TEST_Outgoing
+    }
+),
+```
+
+### Código definitivo de Email_Activity
+
+```powerquery
+CombinedEvents = Table.Combine(
+    {
+        MailIncoming_Standarized,
+        MailOutgoing_Standarized
+    }
+),
+```
+
+El resto del código debe permanecer exactamente como lo validamos.
+
+Conservamos también la ortografía actual de `Standarized` para evitar cambios adicionales durante esta etapa.
+
+## 6. Verificación dentro de Power Query
+
+Antes de cerrar el editor, comprobá lo siguiente:
+
+| Query | Expected columns | Expected rows |
+|---|---:|---:|
+| MailIncoming_Standarized | 9 | 55 |
+| MailOutgoing_Standarized | 9 | 7 |
+| Email_Activity | 18 | 62 |
+
+Siempre que no hayan llegado nuevos correos.
+
+Verificá también que:
+
+- [ ] Ninguna de las tres queries presenta errores.
+- [ ] `MessageID` tiene tipo Text.
+- [ ] `EventDateTime` tiene tipo Date/Time.
+- [ ] Los identificadores conservan los prefijos IN- y OUT-.
+- [ ] Los Applied Steps descriptivos aparecen correctamente.
+
+## 7. Validación posterior al reemplazo
+
+Una vez completados los tres reemplazos:
+
+1. Ejecutá **Close & Load**.
+2. Ejecutá **Refresh All**.
+3. Esperá a que finalicen todas las queries.
+4. Actualizá las Pivot Tables.
+5. Revisá las siguientes verificaciones.
+
+| Worksheet | Validation | Expected result |
+|---|---|---|
+| Data Quality | RAW controls | Sin anomalías nuevas |
+| Data Quality | Integration controls | 5 PASS |
+| TEST_Regression | Structural tests | 6 PASS |
+| TEST_Regression | Field equivalence tests | 18 PASS |
+| TEST_Regression | Total Mismatches | 0 |
+| TEST_Regression | Global Regression Result | PASS |
+| Pivot Tables | Volume reconciliation | Correct |
+| Hourly_Activity_Heatmap | Data and formatting | Preserved |
+| KPI_Calculations | Validation controls | 4 PASS |
+
+Una precisión metodológica: después del reemplazo, ambos datasets utilizarán la misma lógica refactorizada. Esta última ejecución comprobará que la migración se realizó correctamente. La evidencia de equivalencia con el código original es la que obtuvimos en la etapa anterior.
+
+---
+
+**Todavía no elimines ninguna query ni ninguna hoja TEST.**
+
+Cuando confirmemos que todo funciona correctamente después del reemplazo, procederemos a retirar las dos queries Processed obsoletas y las tres queries temporales.
+
+Con eso habremos completado la refactorización de la arquitectura y podremos documentar el proceso antes de retomar el desarrollo del calendario laboral.
+
+
+```
+muy bien! he completado todo los pasos, preste atencion a los cambios en el codigo M de la query email activity.
+
+hice refresh de todo. el test de regresion y control da todo ok. 0 missmatchs
+las PT tienen aun 62 totales, 55 inc y 7 outg (se corresponde con la BC)
+
+no veo errores o problemas. el tiempo de refresh fue menor que antes (al menos en mi percepcion personal)
+```
+
+¡Excelente, Florencia! Podemos dar por completada satisfactoriamente la migración de las queries refactorizadas al modelo principal.
+
+# AR-04.5 — Production Query Replacement ✅
+
+## Migration validation results
+
+| Verification | Result | Status |
+|---|---:|---|
+| Incoming records | 55 | ✅ PASS |
+| Outgoing records | 7 | ✅ PASS |
+| Consolidated records | 62 | ✅ PASS |
+| Structural regression tests | 6/6 | ✅ PASS |
+| Field equivalence tests | 18/18 | ✅ PASS |
+| Total field comparisons | 1,116 | ✅ PASS |
+| Data mismatches | 0 | ✅ PASS |
+| Data Quality Controls | Successful | ✅ PASS |
+| KPI Validation Controls | Successful | ✅ PASS |
+| Pivot Tables reconciliation | Successful | ✅ PASS |
+| Refresh execution | Successful | ✅ PASS |
+
+Respecto del tiempo de actualización, es interesante que hayas percibido una mejora. Lo registraría en nuestra documentación como una observación cualitativa:
+
+> A perceived reduction in refresh execution time was observed following the refactoring. No formal performance benchmarking has been conducted at this stage.
+
+Además, todavía tenemos las tres queries de prueba, por lo que podríamos observar una mejora adicional una vez que las retiremos.
+
+# AR-04.6 — Obsolete Query Removal
+
+Ahora vamos a realizar la limpieza definitiva del workbook.
+
+## Paso 1. Conservar evidencia de las pruebas
+
+Antes de eliminar nada, guardaría una copia del archivo en su estado actual con el nombre:
+
+`Email_KPI_PostRefactoring_Validated_20261230.xlsx`
+
+Esta versión contiene la arquitectura refactorizada, las queries de prueba y los resultados de regresión.
+
+Es una excelente evidencia de validación técnica para nuestro proyecto.
+
+## Paso 2. Eliminar las hojas de prueba
+
+En el workbook de trabajo, eliminá primero:
+
+1. `TEST_Regression`
+2. `TEST_Email_Activity`
+
+Respetamos este orden porque la primera contiene fórmulas que referencian la segunda.
+
+## Paso 3. Eliminar las queries de prueba
+
+En **Data → Queries & Connections**, hacé clic derecho y seleccioná **Delete** sobre las siguientes queries, en este orden:
+
+| Order | Query | Reason |
+|---|---|---|
+| 1 | TEST_Email_Activity | Temporary consolidated dataset |
+| 2 | TEST_Incoming | Temporary incoming transformation |
+| 3 | TEST_Outgoing | Temporary outgoing transformation |
+
+Eliminamos primero la query consolidada porque depende de las otras dos.
+
+Si alguna ya desapareció al eliminar las hojas, simplemente continuá con las restantes.
+
+## Paso 4. Eliminar las queries Processed obsoletas
+
+Finalmente, eliminá:
+
+- `MailIncoming_Processed_1`
+- `MailOutgoing_Processed_1`
+
+Estas dos queries ya no deberían tener dependencias activas.
+
+**Si Power Query te advierte que alguna de ellas sigue siendo utilizada por otra query, cancelá esa eliminación** para que podamos investigar la referencia.
+
+---
+
+# AR-05 — Final Architecture Validation
+
+Una vez completada la limpieza, deberíamos tener exclusivamente las siguientes cinco queries.
+
+| Query | Load configuration |
+|---|---|
+| MailIncoming | Worksheet |
+| MailOutgoing | Worksheet |
+| MailIncoming_Standarized | Connection Only |
+| MailOutgoing_Standarized | Connection Only |
+| Email_Activity | Worksheet |
+
+## Arquitectura definitiva
+
+```mermaid
+flowchart TD
+    A[SharePoint Incoming] --> B[MailIncoming]
+    C[SharePoint Outgoing] --> D[MailOutgoing]
+
+    B --> E[MailIncoming_Standarized]
+    D --> F[MailOutgoing_Standarized]
+
+    E --> G[Email_Activity]
+    F --> G
+
+    B --> H[Data Quality]
+    D --> H
+    G --> H
+
+    G --> I[Pivot Tables]
+    G --> J[Hourly Activity Heatmap]
+    I --> K[KPI Calculations]
+
+    style B fill:#d5e8d4,color:#000
+    style D fill:#d5e8d4,color:#000
+    style E fill:#fff2cc,color:#000
+    style F fill:#fff2cc,color:#000
+    style G fill:#d5e8d4,color:#000
+    style H fill:#dae8fc,color:#000
+    style I fill:#dae8fc,color:#000
+    style J fill:#dae8fc,color:#000
+    style K fill:#dae8fc,color:#000
+```
+
+## Checklist final
+
+- [ ] Existen únicamente cinco queries.
+- [ ] Existen tres queries cargadas en hojas.
+- [ ] Existen dos queries Connection Only.
+- [ ] No quedan queries TEST.
+- [ ] No quedan hojas TEST.
+- [ ] No quedan queries Processed.
+- [ ] Refresh All funciona correctamente.
+- [ ] Los controles de Data Quality conservan los resultados esperados.
+- [ ] Los controles de KPI Calculations muestran PASS.
+- [ ] Los totales de las Pivot Tables coinciden.
+- [ ] El Heatmap conserva su formato condicional.
+- [ ] No existen errores `#REF!`.
+
+---
+
+# Balance de la optimización
+
+Si completamos satisfactoriamente esta última validación, habremos conseguido lo siguiente.
+
+| Metric | Original | Optimized | Reduction |
+|---|---:|---:|---:|
+| Power Query queries | 7 | 5 | 28.6% |
+| Loaded queries | 5 | 3 | 40% |
+| Transformation Applied Steps* | 65 | 23 | 64.6% |
+| Loaded data rows | 186 | 124 | 33.3% |
+| Intermediate worksheets | 2 | 0 | 100% |
+| Temporal calculation implementations | 2 | 1 | 50% |
+| Integration quality controls | 3 | 5 | +66.7% |
+
+\* Excluyendo las dos queries RAW e incluyendo el paso adicional de conversión de MessageID a Text.
+
+Y todo esto preservando las 18 columnas del dataset consolidado y los resultados de los indicadores existentes.
+
+# ¿Qué haremos después?
+
+Antes de retomar el calendario laboral, considero importante dedicar una etapa a la documentación porque hemos realizado cambios estructurales significativos.
+
+| Document | Required action |
+|---|---|
+| Data Preparation, Standardization and Integration | Actualización importante |
+| Data Quality and Validation Controls | Actualización de controles |
+| Pivot Tables and Reporting Guide | Revisión de referencias |
+| KPI Catalogue Guide | Actualización de identificadores |
+| Architecture Optimization & Regression Testing | Nuevo documento |
+
+En particular, me gustaría que conserváramos un documento independiente sobre la refactorización, incluyendo la justificación técnica, la metodología de testing, los resultados y las limitaciones de las pruebas.
+
+Es un trabajo que demuestra competencias de **Data Engineering, Quality Assurance, Software Refactoring y Technical Documentation**, y que también podría resultarte muy útil cuando prepares la presentación de tu Work Experience para 42.
+
+
+```
+se eliminaron sin problemas. no se evn errores
+```
