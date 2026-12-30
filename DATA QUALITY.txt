@@ -1,0 +1,57 @@
+DATA QUALITY
+
+End-to-End Reconciliation
+Podemos comparar directamente el resultado consolidado contra las dos tablas originales de SharePoint.
+
+La nueva condición sería:
+\[
+N_{Activity}-(N_{RawIncoming}+N_{RawOutgoing})=0
+\]
+Nueva fórmula para C12
+=ROWS(Email_Activity[Event_ID])-ROWS(MailIncoming[ID])-ROWS(tbl_Mail_Outgoing[ID])
+
+Asumiendo que ambas tablas RAW conservan la columna ID original de SharePoint.
+
+Agregaría dos controles adicionales
+Ya que vamos a independizarnos de las tablas Processed, aprovecharía para reforzar la reconciliación por dirección.
+
+¿Por qué?
+
+Porque podríamos tener una situación como esta:
+Dataset	Incoming	Outgoing	Total
+RAW	55	7	62
+Email_Activity	54	8	62
+El control general devolvería cero, aunque existiría una inconsistencia en la distribución de los registros.
+
+Podemos detectarla con dos controles muy sencillos.
+C15 — Incoming Record Reconciliation
+Control
+
+Incoming Record Reconciliation
+
+Description
+Verifies that the number of incoming events in the consolidated dataset matches the number of records retrieved from the original Incoming SharePoint List.
+
+Formula
+=COUNTIF(Email_Activity[Direction],"Incoming")-ROWS(MailIncoming[ID])
+
+C16 — Outgoing Record Reconciliation
+Control
+
+Outgoing Record Reconciliation
+
+Description
+Verifies that the number of outgoing events in the consolidated dataset matches the number of records retrieved from the original Outgoing SharePoint List.
+
+Formula
+=COUNTIF(Email_Activity[Direction],"Outgoing")-ROWS(tbl_Mail_Outgoing[ID])
+
+Ambos controles deberían utilizar también la condición <>0 para determinar si requieren revisión.
+Resultado final de Data Integration Quality
+Control	Result	Status
+Record Count Reconciliation	0	PASS
+Missing Event_ID	0	PASS
+Duplicate Event_ID	0	PASS
+Incoming Record Reconciliation	0	PASS
+Outgoing Record Reconciliation	0	PASS
+Estos valores son los esperados después de una actualización consistente.

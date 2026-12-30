@@ -92,3 +92,1554 @@ Lo que quiero determinar es si podemos reemplazar todas las referencias a MailIn
 Si es posible, tendremos nuestra primera optimización concreta.
 
 Mi criterio para esta refactorización es reducir la complejidad y el procesamiento innecesario, preservando la trazabilidad y la capacidad de auditoría que ya construimos. No sacrificaría controles de calidad simplemente para tener menos queries.
+
+//////
+
+analizar las tres fórmulas de Data Integration Quality.
+
+Y tenemos buenas noticias. Solamente uno de los tres controles depende de las tablas Processed. Además, podemos modificarlo de manera que mejoremos la cobertura del control de calidad.
+1. AR-02 — Análisis de dependencias
+Actualmente tenemos estos tres controles.
+Cell	Control	Data Source	Modification required
+C12	Record Count Reconciliation	Processed + Email_Activity	Sí
+C13	Missing Event_ID	Email_Activity	No
+C14	Duplicate Event_ID	Email_Activity	No
+Por lo tanto, solamente tenemos que revisar C12.
+Control 1 — Record Count Reconciliation
+Tu fórmula actual es:
+=ROWS(Email_Activity[Event_ID])-ROWS(MailIncoming_Processed_1[ID])-ROWS(MailOutgoing_Processed_1[ID])
+
+Lo que estamos comprobando actualmente es:
+\[
+N_{Activity}-(N_{ProcessedIncoming}+N_{ProcessedOutgoing})=0
+\]
+Este control permite verificar que durante la estandarización y el Append no se hayan perdido o agregado registros.
+
+Sin embargo, si perdiéramos registros durante la transformación de RAW a Processed, este control podría no detectarlo.
+2. Propuesta de mejora — End-to-End Reconciliation
+Podemos comparar directamente el resultado consolidado contra las dos tablas originales de SharePoint.
+
+La nueva condición sería:
+\[
+N_{Activity}-(N_{RawIncoming}+N_{RawOutgoing})=0
+\]
+Nueva fórmula para C12
+=ROWS(Email_Activity[Event_ID])-ROWS(MailIncoming[ID])-ROWS(tbl_Mail_Outgoing[ID])
+
+Asumiendo que ambas tablas RAW conservan la columna ID original de SharePoint.
+¿Qué ganamos con este cambio?
+Verification	Current control	Proposed control
+Record loss during processing	❌	✅
+Record loss during standardization	✅	✅
+Record loss during Append	✅	✅
+Unexpected additional records	Parcial	✅*
+Dependency on Processed worksheets	Sí	No
+* Siempre que las diferencias no se compensen entre sí.
+
+Con los datos actuales, el resultado esperado sería:
+\[
+62-(55+7)=0
+\]
+Para que este control sea válido, todas las tablas deben estar actualizadas bajo condiciones de captura equivalentes y debemos conservar nuestra regla actual de un registro por evento, sin exclusiones durante la transformación.
+3. Aprovecharía para mejorar otro detalle
+En la fotografía me parece ver que la fórmula de la columna Status comienza con:
+=IF([@Result]>0,...
+
+Si efectivamente es así, tenemos un pequeño problema lógico en el control de reconciliación.
+
+Imaginemos estos escenarios:
+RAW Incoming	RAW Outgoing	Email_Activity	Result	Expected Status
+55	7	62	0	PASS
+55	7	65	3	REVIEW
+55	7	60	-2	REVIEW
+Un resultado negativo también representa una anomalía, porque indicaría que tenemos menos registros de los esperados.
+
+Por lo tanto, para este control utilizaría:
+=IF([@Result]<>0,"REVIEW","PASS")
+
+Podemos conservar las etiquetas de estado que ya estés utilizando en tu archivo si son diferentes.
+4. Agregaría dos controles adicionales
+Ya que vamos a independizarnos de las tablas Processed, aprovecharía para reforzar la reconciliación por dirección.
+
+¿Por qué?
+
+Porque podríamos tener una situación como esta:
+Dataset	Incoming	Outgoing	Total
+RAW	55	7	62
+Email_Activity	54	8	62
+El control general devolvería cero, aunque existiría una inconsistencia en la distribución de los registros.
+
+Podemos detectarla con dos controles muy sencillos.
+C15 — Incoming Record Reconciliation
+Control
+
+Incoming Record Reconciliation
+
+Description
+Verifies that the number of incoming events in the consolidated dataset matches the number of records retrieved from the original Incoming SharePoint List.
+
+Formula
+=COUNTIF(Email_Activity[Direction],"Incoming")-ROWS(MailIncoming[ID])
+
+C16 — Outgoing Record Reconciliation
+Control
+
+Outgoing Record Reconciliation
+
+Description
+Verifies that the number of outgoing events in the consolidated dataset matches the number of records retrieved from the original Outgoing SharePoint List.
+
+Formula
+=COUNTIF(Email_Activity[Direction],"Outgoing")-ROWS(tbl_Mail_Outgoing[ID])
+
+Ambos controles deberían utilizar también la condición <>0 para determinar si requieren revisión.
+Resultado final de Data Integration Quality
+Control	Result	Status
+Record Count Reconciliation	0	PASS
+Missing Event_ID	0	PASS
+Duplicate Event_ID	0	PASS
+Incoming Record Reconciliation	0	PASS
+Outgoing Record Reconciliation	0	PASS
+Estos valores son los esperados después de una actualización consistente.
+5. ¿Cómo quedaría nuestra arquitectura después de esta modificación?
+#chatgpt-mermaid-_r_42v_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:16px;fill:rgb(13, 13, 13);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_42v_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_42v_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_42v_ .error-icon{fill:rgb(243, 243, 243);}#chatgpt-mermaid-_r_42v_ .error-text{fill:rgb(13, 13, 13);stroke:rgb(13, 13, 13);}#chatgpt-mermaid-_r_42v_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_42v_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_42v_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_42v_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_42v_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_42v_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_42v_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_42v_ .marker.cross{stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_42v_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:16px;}#chatgpt-mermaid-_r_42v_ p{margin:0;}#chatgpt-mermaid-_r_42v_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_42v_ .cluster-label text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_42v_ .cluster-label span{color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_42v_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-_r_42v_ .label text,#chatgpt-mermaid-_r_42v_ span{fill:rgb(13, 13, 13);color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_42v_ .node rect,#chatgpt-mermaid-_r_42v_ .node circle,#chatgpt-mermaid-_r_42v_ .node ellipse,#chatgpt-mermaid-_r_42v_ .node polygon,#chatgpt-mermaid-_r_42v_ .node path{fill:rgb(222, 234, 251);stroke:rgb(83, 154, 248);stroke-width:1px;}#chatgpt-mermaid-_r_42v_ .rough-node .label text,#chatgpt-mermaid-_r_42v_ .node .label text,#chatgpt-mermaid-_r_42v_ .image-shape .label,#chatgpt-mermaid-_r_42v_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-_r_42v_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-_r_42v_ .rough-node .label,#chatgpt-mermaid-_r_42v_ .node .label,#chatgpt-mermaid-_r_42v_ .image-shape .label,#chatgpt-mermaid-_r_42v_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-_r_42v_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-_r_42v_ .root .anchor path{fill:rgb(143, 143, 143)!important;stroke-width:0;stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_42v_ .arrowheadPath{fill:rgb(143, 143, 143);}#chatgpt-mermaid-_r_42v_ .edgePath .path{stroke:rgb(143, 143, 143);stroke-width:1px;}#chatgpt-mermaid-_r_42v_ .flowchart-link{stroke:rgb(143, 143, 143);fill:none;}#chatgpt-mermaid-_r_42v_ .edgeLabel{background-color:rgb(252, 252, 252);text-align:center;}#chatgpt-mermaid-_r_42v_ .edgeLabel p{background-color:rgb(252, 252, 252);}#chatgpt-mermaid-_r_42v_ .edgeLabel rect{opacity:0.5;background-color:rgb(252, 252, 252);fill:rgb(252, 252, 252);}#chatgpt-mermaid-_r_42v_ .labelBkg{background-color:rgba(252, 252, 252, 0.5);}#chatgpt-mermaid-_r_42v_ .cluster rect{fill:rgb(243, 243, 243);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_42v_ .cluster text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_42v_ .cluster span{color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_42v_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:12px;background:rgb(243, 243, 243);border:1px solid rgba(0, 0, 0, 0.1);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-_r_42v_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_42v_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-_r_42v_ .icon-shape,#chatgpt-mermaid-_r_42v_ .image-shape{background-color:rgb(252, 252, 252);text-align:center;}#chatgpt-mermaid-_r_42v_ .icon-shape p,#chatgpt-mermaid-_r_42v_ .image-shape p{background-color:rgb(252, 252, 252);padding:2px;}#chatgpt-mermaid-_r_42v_ .icon-shape .label rect,#chatgpt-mermaid-_r_42v_ .image-shape .label rect{opacity:0.5;background-color:rgb(252, 252, 252);fill:rgb(252, 252, 252);}#chatgpt-mermaid-_r_42v_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-_r_42v_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-_r_42v_ .node .neo-node{stroke:rgb(83, 154, 248);}#chatgpt-mermaid-_r_42v_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_42v_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_42v_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_42v_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_42v_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_42v_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_42v_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_42v_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_42v_ [data-look="neo"].node .neo-line path{stroke:rgb(83, 154, 248);filter:none;}#chatgpt-mermaid-_r_42v_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_42v_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_42v_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_42v_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_42v_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_42v_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_42v_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_42v_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(0, 79, 153);}#chatgpt-mermaid-_r_42v_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(0, 79, 153);}#chatgpt-mermaid-_r_42v_ .node tspan[font-weight="normal"],#chatgpt-mermaid-_r_42v_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-_r_42v_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(245, 250, 255);stroke:rgb(206, 219, 229);stroke-width:1px;}#chatgpt-mermaid-_r_42v_ .node rect,#chatgpt-mermaid-_r_42v_ .node circle,#chatgpt-mermaid-_r_42v_ .node ellipse,#chatgpt-mermaid-_r_42v_ .node polygon,#chatgpt-mermaid-_r_42v_ .node path{fill:rgb(229, 243, 255);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_42v_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-_r_42v_ .mermaid-decision .label-container{fill:rgb(245, 250, 255);stroke:rgb(206, 219, 229);stroke-dasharray:2px,2px;}#chatgpt-mermaid-_r_42v_ .edgePaths .flowchart-link{stroke:rgb(143, 143, 143);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-_r_42v_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_42v_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;}MailIncoming RAWIncoming ProcessedMailOutgoing RAWOutgoing ProcessedIncoming StandardizedOutgoing StandardizedEmail_ActivityData QualityPivot TablesKPI Calculations
+
+
+
+
+🟢 Loaded to Worksheet.
+🟡 Connection Only, configuración propuesta.
+🔵 Data Quality Controls.
+
+La hoja Data Quality dejaría de depender de las tablas intermedias.
+6. Próximo paso
+Hagamos los cambios de forma controlada.
+- [ ] Verificar que ambas tablas RAW tengan la columna ID.
+- [ ] Modificar la fórmula de C12.
+- [ ] Verificar la condición de Status.
+- [ ] Incorporar Incoming Record Reconciliation.
+- [ ] Incorporar Outgoing Record Reconciliation.
+- [ ] Ejecutar Refresh All.
+- [ ] Comprobar los cinco resultados.
+- [ ] Verificar que las tablas RAW reflejen los 55 Incoming y 7 Outgoing, si no han llegado nuevos correos.
+Todavía no cambies las queries Processed a Connection Only.
+
+Una vez que hayamos comprobado estos controles, haremos una última búsqueda de referencias a las tablas Processed en el resto del workbook antes de retirar sus cargas.
+
+Con estos cambios estaríamos consiguiendo dos objetivos simultáneamente: simplificar las dependencias del modelo y mejorar la capacidad de detección de inconsistencias entre los datos originales y el resultado final.
+
+//////////////
+
+AR-02 — Resultado de la revisión
+Data Integration Quality
+Control	Expected Result	Status
+Record Count Reconciliation	0	✅ PASS
+Missing Event_ID	0	✅ PASS
+Duplicate Event_ID	0	✅ PASS
+Incoming Record Reconciliation	0	✅ PASS
+Outgoing Record Reconciliation	0	✅ PASS
+Data reconciliation
+Dataset	Records
+RAW Incoming	55
+RAW Outgoing	7
+Email_Activity	62
+Difference	0
+Hemos conseguido eliminar la dependencia de las tablas Processed dentro de Data Quality y ampliar la cobertura de los controles de reconciliación.
+
+///////////////
+
+AR-03 — Review unnecessary data loads
+Ahora vamos a verificar si podemos retirar las cargas físicas de las tablas Processed.
+
+Antes de hacerlo, quiero realizar una última comprobación de dependencias en todo el workbook.
+Paso 1. Buscar referencias a Incoming Processed
+1. Presioná Ctrl + F.
+2. Seleccioná Options >>.
+3. Configurá los siguientes parámetros:
+Parameter	Value
+Find what	MailIncoming_Processed_1
+Within	Workbook
+Search	By Rows
+Look in	Formulas
+Match case	Unchecked
+Match entire cell contents	Unchecked
+4. Presioná Find All.
+Paso 2. Buscar referencias a Outgoing Processed
+Repetí exactamente el mismo procedimiento buscando:
+MailOutgoing_Processed_1
+
+Idealmente, ambas búsquedas deberían devolver cero coincidencias en las fórmulas del workbook.
+Paso 3. Verificar Name Manager
+Andá a Formulas → Name Manager.
+
+Revisá si existe algún nombre definido cuya columna Refers To haga referencia a alguna de las dos tablas Processed.
+
+Es normal encontrar los nombres correspondientes a las propias tablas. Nos interesa detectar otros nombres definidos que dependan de ellas.
+3. ¿Qué haremos si no encontramos dependencias?
+En ese caso, pasaremos a modificar la configuración de carga.
+Query	Current	Target
+MailIncoming	Loaded	Loaded
+MailOutgoing	Loaded	Loaded
+MailIncoming_Processed_1	Loaded	Connection Only
+MailOutgoing_Processed_1	Loaded	Connection Only
+MailIncoming_Standarized	Connection Only	Connection Only
+MailOutgoing_Standarized	Connection Only	Connection Only
+Email_Activity	Loaded	Loaded
+Las queries Processed seguirán existiendo y ejecutando sus transformaciones cuando las consultas dependientes las necesiten.
+
+Lo que eliminaremos es la carga adicional de sus resultados en las hojas de Excel.
+Impacto esperado con los datos actuales
+Metric	Before	After
+Total Queries	7	7
+Loaded Queries	5	3
+Connection Only Queries	2	4
+Total loaded data rows	186	124
+Intermediate data rows removed	—	62
+Data Integration Controls	3	5
+Esto representa una reducción del 33,3 % de las filas de datos cargadas en las tablas de Excel de estas queries, manteniendo los datos originales y consolidados.
+
+Todavía tendremos que medir el impacto real sobre el tiempo de actualización.
+4. Estado de nuestra revisión de arquitectura
+ID	Task	Status
+AR-01	Data reconciliation between queries	✅ Completed
+AR-02	Review and improve worksheet dependencies	✅ Completed
+AR-03	Review unnecessary data loads	🔵 In progress
+AR-04	Evaluate query consolidation	⬜ Pending
+AR-05	Validate optimized architecture	⬜ Pending
+AR-06	Update technical documentation	⬜ Pending
+Por ahora, realizá las dos búsquedas y la verificación de Name Manager.
+
+Antes de cambiar las cargas también guardaremos una copia de seguridad del workbook, porque Excel puede eliminar las tablas de las hojas correspondientes al cambiar su configuración, y conviene disponer de una versión de referencia para validar la refactorización.
+
+```
+utilizando el find all no encontre que el nombre de esas queries fueran usados en ninguna formula del workbook., Y en la ventana del name manager solo veo que esten en sus propias hojas y no hay ningun alias ni ningun otro nombre relacionado
+```
+
+Perfecto. Con esos resultados podemos dar por finalizada la revisión de las dependencias de las fórmulas del workbook.
+Verification	Status
+Data Quality dependencies removed	✅
+Incoming Processed formula references	✅ None detected
+Outgoing Processed formula references	✅ None detected
+Additional Name Manager dependencies	✅ None detected
+Pivot Tables using Email_Activity	✅ Previously verified
+Data reconciliation (55 + 7 = 62)	✅
+
+////////////
+
+R-03 — Query Load Optimization
+Paso 1. Crear un punto de restauración
+Antes de modificar las cargas, guardaría una copia del Excel dentro del entorno corporativo.
+
+Podrías denominarla, por ejemplo:
+
+Email_KPI_PreOptimization_20261228.xlsx
+
+También aprovecharía para registrar dos valores que nos permitirán evaluar posteriormente el impacto de la optimización.
+- Tamaño actual del archivo.
+- Tiempo aproximado que demora un Refresh All completo.
+Con solamente 62 registros, es posible que la diferencia de rendimiento sea pequeña.
+Paso 2. Modificar la primera query
+Vamos a comenzar únicamente con Incoming para poder verificar el resultado antes de intervenir la segunda.
+1. Andá a Data → Queries & Connections.
+2. Hacé clic derecho sobre MailIncoming_Processed_1.
+3. Seleccioná Load To...
+4. En la ventana Import Data, seleccioná Only Create Connection.
+5. Dejá desmarcada la opción Add this data to the Data Model, si ya estaba desmarcada.
+6. Presioná OK.
+Es posible que Excel muestre una advertencia indicando que eliminará la tabla de resultados existente.
+
+Es el comportamiento esperado. La query debe permanecer disponible en Power Query.
+
+Si aparece alguna advertencia específica sobre dependencias adicionales o eliminación de otros objetos, revisémosla antes de continuar.
+Paso 3. Verificar el resultado
+En el panel Queries & Connections deberías encontrar:
+Query	Expected status
+MailIncoming	55 rows loaded
+MailOutgoing	7 rows loaded
+MailIncoming_Processed_1	Connection only
+MailOutgoing_Processed_1	7 rows loaded
+MailIncoming_Standarized	Connection only
+MailOutgoing_Standarized	Connection only
+Email_Activity	62 rows loaded
+La hoja que contenía la tabla Incoming Processed podría quedar vacía. Por ahora, no la elimines.
+Paso 4. Ejecutar Refresh All
+Una vez realizada la modificación:
+1. Ejecutá Data → Refresh All.
+2. Esperá a que finalicen todas las consultas.
+3. Actualizá las Pivot Tables después de que termine Power Query.
+4. Verificá los siguientes puntos.
+Validation checklist
+- [ ] Las siete queries siguen existiendo.
+- [ ] MailIncoming_Processed_1 figura como Connection Only.
+- [ ] Ninguna query presenta errores.
+- [ ] Email_Activity conserva los 62 registros, salvo nuevos correos.
+- [ ] Los cinco controles de Data Integration Quality son satisfactorios.
+- [ ] Los controles RAW mantienen sus resultados anteriores.
+- [ ] PT-02 conserva los totales esperados.
+- [ ] Los cuatro Validation Controls de KC-01 muestran PASS.
+- [ ] No aparecen nuevos errores #REF!.
+
+¿Qué estamos optimizando exactamente?
+Es importante distinguir tres operaciones diferentes.
+Operation	Effect
+Delete Query	Elimina la query y puede romper sus dependencias.
+Connection Only	Conserva las transformaciones y evita cargar su propio resultado en una hoja.
+Query Consolidation	Integra transformaciones de distintas queries dentro de una misma consulta.
+En esta etapa estamos realizando la segunda operación. La tercera la evaluaremos posteriormente, porque implica modificar nuestra arquitectura de transformación y el código M.
+
+AR-03.2 — Outgoing Load Optimization
+Ahora repetiremos el procedimiento con MailOutgoing_Processed_1.
+1. Data → Queries & Connections.
+2. Clic derecho sobre MailOutgoing_Processed_1.
+3. Seleccioná Load To...
+4. Seleccioná Only Create Connection.
+5. Presioná OK.
+6. Ejecutá Refresh All.
+7. Actualizá las Pivot Tables.
+8. Verificá los controles de calidad y los KPI.
+9. Si todo funciona correctamente, eliminá la hoja vacía correspondiente a Outgoing Processed.
+Naturalmente, comprobá que la hoja no contenga ningún otro elemento que quieras conservar.
+Arquitectura esperada al finalizar
+Query	Load configuration
+MailIncoming	55 rows loaded
+MailOutgoing	7 rows loaded
+MailIncoming_Processed_1	Connection Only
+MailOutgoing_Processed_1	Connection Only
+MailIncoming_Standarized	Connection Only
+MailOutgoing_Standarized	Connection Only
+Email_Activity	62 rows loaded
+Resultado de esta primera optimización
+Metric	Before	After
+Total queries	7	7
+Loaded queries	5	3
+Connection Only queries	2	4
+Intermediate worksheets	2	0
+Loaded data rows	186	124
+Integration quality controls	3	5
+Una vez terminado este paso, pasaremos a AR-04 — Query Consolidation Assessment.
+```
+todo chequea ok. se hicieron todos los cambios propuestos
+```
+
+
+////////////
+
+¡Excelente! Podemos dar por **finalizada y validada la primera optimización de arquitectura**.
+
+# AR-03 — Query Load Optimization ✅
+
+## Resultados obtenidos
+
+| Metric | Before | After | Improvement |
+|---|---:|---:|---:|
+| Total queries | 7 | 7 | — |
+| Loaded queries | 5 | 3 | −40% |
+| Connection Only queries | 2 | 4 | +2 |
+| Intermediate worksheets | 2 | 0 | −100% |
+| Loaded data rows | 186 | 124 | −33.3% |
+| Integration quality controls | 3 | 5 | +2 |
+
+Además, hemos conservado la integridad de los datos, las Pivot Tables y los cálculos de KPI.
+
+Queda pendiente cuantificar el impacto real sobre el tiempo de actualización y el tamaño del archivo.
+
+
+````
+
+¡Excelente! Podemos dar por finalizada y validada la primera optimización de arquitectura.
+AR-03 — Query Load Optimization ✅
+Resultados obtenidos
+Metric	Before	After	Improvement
+Total queries	7	7	—
+Loaded queries	5	3	−40%
+Connection Only queries	2	4	+2
+Intermediate worksheets	2	0	−100%
+Loaded data rows	186	124	−33.3%
+Integration quality controls	3	5	+2
+Además, hemos conservado la integridad de los datos, las Pivot Tables y los cálculos de KPI.
+
+----------
+
+# AR-04 — Query Consolidation Assessment
+
+Retomemos ahora tu preocupación original sobre el procesamiento repetido de datos.
+
+Tenemos dos alternativas.
+
+## Alternativa A — Conservar la arquitectura actual
+
+```mermaid
+flowchart TD
+    A[MailIncoming] --> B[Incoming Processed]
+    C[MailOutgoing] --> D[Outgoing Processed]
+    B --> E[Incoming Standardized]
+    D --> F[Outgoing Standardized]
+    E --> G[Email_Activity]
+    F --> G
+
+    style A fill:#d5e8d4,color:#000
+    style C fill:#d5e8d4,color:#000
+    style B fill:#fff2cc,color:#000
+    style D fill:#fff2cc,color:#000
+    style E fill:#fff2cc,color:#000
+    style F fill:#fff2cc,color:#000
+    style G fill:#d5e8d4,color:#000
+```
+
+**Ventajas**
+
+- Separación clara de responsabilidades.
+- Facilidad para investigar errores en cada etapa.
+- Arquitectura ya validada y documentada.
+- No requiere modificaciones adicionales.
+
+**Desventajas**
+
+- Transformaciones temporales definidas por duplicado.
+- Mayor cantidad de consultas que mantener.
+- Riesgo de aplicar modificaciones diferentes a Incoming y Outgoing.
+
+## Alternativa B — Centralizar las transformaciones comunes
+
+```mermaid
+flowchart TD
+    A[MailIncoming] --> B[Incoming Standardized]
+    C[MailOutgoing] --> D[Outgoing Standardized]
+    B --> E[Email_Activity]
+    D --> E
+
+    subgraph E[Email_Activity]
+        F[Append] --> G[Timestamp validation]
+        G --> H[Temporal attributes]
+        H --> I[Final dataset]
+    end
+
+    style A fill:#d5e8d4,color:#000
+    style C fill:#d5e8d4,color:#000
+    style B fill:#fff2cc,color:#000
+    style D fill:#fff2cc,color:#000
+```
+
+En esta alternativa cambiaríamos el orden de las operaciones.
+
+Primero estandarizamos los nombres de las columnas, después combinamos los datasets y finalmente realizamos las transformaciones comunes.
+
+| Transformation | Current location | Proposed location |
+|---|---|---|
+| EventDay | Both Processed queries | Email_Activity |
+| EventTime | Both Processed queries | Email_Activity |
+| EventHour | Both Processed queries | Email_Activity |
+| WeekStart | Both Processed queries | Email_Activity |
+| MonthStart | Both Processed queries | Email_Activity |
+| Check_Date | Both Processed queries | Email_Activity |
+| DayOfWeekNumber | Email_Activity | Email_Activity |
+| DayOfWeekName | Email_Activity | Email_Activity |
+
+Pasaríamos de siete a cinco queries.
+
+## Comparación
+
+| Criterion | Alternative A | Alternative B |
+|---|---|---|
+| Total queries | 7 | 5 |
+| Loaded queries | 3 | 3 |
+| Transformation code duplication | Higher | Lower |
+| Maintenance effort | Higher | Lower |
+| Implementation risk | Low | Moderate |
+| Existing documentation changes | Minor | Significant |
+| Refresh performance | To be measured | To be measured |
+| Scalability | Good | Potentially better |
+
+# Mi recomendación
+
+**Implementaría la alternativa B antes de continuar con el calendario laboral.**
+
+Principalmente por tres razones:
+
+1. Estamos todavía en una etapa de desarrollo, con un volumen pequeño de registros y controles que nos permiten validar la refactorización.
+2. Estamos a punto de incorporar nuevas transformaciones temporales y conviene centralizar su lógica.
+3. El proyecto deberá poder ser mantenido por otras personas cuando termine tu internship.
+
+Además, aplicaremos un principio que seguramente conocés de 42, **DRY — Don't Repeat Yourself**.
+
+Centralizar las transformaciones evitará mantener dos implementaciones de la misma lógica. La cantidad total de registros que debemos transformar seguirá siendo la misma, por lo que todavía tendríamos que comprobar si existe una mejora de rendimiento.
+
+# AR-04.1 — Revisión del código M
+
+Antes de modificar nada, quiero revisar el código que tenemos realmente implementado.
+
+En Power Query Editor:
+
+1. Abrí `MailIncoming_Processed_1`.
+2. Seleccioná **Home → Advanced Editor**.
+3. Copiá el código que aparece.
+4. Presioná Cancel para salir sin realizar modificaciones.
+
+Repetí el procedimiento con las siguientes queries:
+
+| Order | Query |
+|---|---|
+| 1 | MailIncoming_Processed_1 |
+| 2 | MailOutgoing_Processed_1 |
+| 3 | MailIncoming_Standarized |
+| 4 | MailOutgoing_Standarized |
+| 5 | Email_Activity |
+
+No necesito el código de las dos queries RAW que contienen las conexiones a SharePoint. Podés anonimizar cualquier información corporativa que aparezca en las demás.
+
+Con esos cinco fragmentos podremos determinar exactamente qué transformaciones son comunes, cuáles son específicas de cada dirección y cómo reorganizarlas sin alterar la estructura final de `Email_Activity`.
+
+**Nuestro requisito principal será conservar los nombres, tipos de datos y significado de las 18 columnas actuales de Email_Activity**, para que todas las Pivot Tables, controles de calidad y cálculos de KPI continúen funcionando.
+
+
+Queda pendiente cuantificar el impacto real sobre el tiempo de actualización y el tamaño del archivo.
+AR-04 — Query Consolidation Assessment
+Retomemos ahora tu preocupación original sobre el procesamiento repetido de datos.
+
+Tenemos dos alternativas.
+Alternativa A — Conservar la arquitectura actual
+MailIncomingIncoming ProcessedMailOutgoingOutgoing ProcessedIncoming StandardizedOutgoing StandardizedEmail_Activity
+
+
+
+
+Ventajas
+- Separación clara de responsabilidades.
+- Facilidad para investigar errores en cada etapa.
+- Arquitectura ya validada y documentada.
+- No requiere modificaciones adicionales.
+Desventajas
+- Transformaciones temporales definidas por duplicado.
+- Mayor cantidad de consultas que mantener.
+- Riesgo de aplicar modificaciones diferentes a Incoming y Outgoing.
+Alternativa B — Centralizar las transformaciones comunes
+Email_ActivityAppendTimestamp validationTemporal attributesFinal datasetMailIncomingIncoming StandardizedMailOutgoingOutgoing Standardized
+
+
+
+
+En esta alternativa cambiaríamos el orden de las operaciones.
+
+Primero estandarizamos los nombres de las columnas, después combinamos los datasets y finalmente realizamos las transformaciones comunes.
+Transformation	Current location	Proposed location
+EventDay	Both Processed queries	Email_Activity
+EventTime	Both Processed queries	Email_Activity
+EventHour	Both Processed queries	Email_Activity
+WeekStart	Both Processed queries	Email_Activity
+MonthStart	Both Processed queries	Email_Activity
+Check_Date	Both Processed queries	Email_Activity
+DayOfWeekNumber	Email_Activity	Email_Activity
+DayOfWeekName	Email_Activity	Email_Activity
+Pasaríamos de siete a cinco queries.
+Comparación
+Criterion	Alternative A	Alternative B
+Total queries	7	5
+Loaded queries	3	3
+Transformation code duplication	Higher	Lower
+Maintenance effort	Higher	Lower
+Implementation risk	Low	Moderate
+Existing documentation changes	Minor	Significant
+Refresh performance	To be measured	To be measured
+Scalability	Good	Potentially better
+Mi recomendación
+Implementaría la alternativa B antes de continuar con el calendario laboral.
+
+Principalmente por tres razones:
+1. Estamos todavía en una etapa de desarrollo, con un volumen pequeño de registros y controles que nos permiten validar la refactorización.
+2. Estamos a punto de incorporar nuevas transformaciones temporales y conviene centralizar su lógica.
+3. El proyecto deberá poder ser mantenido por otras personas cuando termine tu internship.
+Además, aplicaremos un principio que seguramente conocés de 42, DRY — Don't Repeat Yourself.
+
+Centralizar las transformaciones evitará mantener dos implementaciones de la misma lógica. La cantidad total de registros que debemos transformar seguirá siendo la misma, por lo que todavía tendríamos que comprobar si existe una mejora de rendimiento.
+AR-04.1 — Revisión del código M
+Antes de modificar nada, quiero revisar el código que tenemos realmente implementado.
+
+En Power Query Editor:
+1. Abrí MailIncoming_Processed_1.
+2. Seleccioná Home → Advanced Editor.
+3. Copiá el código que aparece.
+4. Presioná Cancel para salir sin realizar modificaciones.
+Repetí el procedimiento con las siguientes queries:
+Order	Query
+1	MailIncoming_Processed_1
+2	MailOutgoing_Processed_1
+3	MailIncoming_Standarized
+4	MailOutgoing_Standarized
+5	Email_Activity
+
+```
+Aqui la informacion pedida
+
+## MailIncoming_Processed_1
+
+
+let
+    Source = MailIncoming,
+    #"Reordered Columns" = Table.ReorderColumns(Source,{"ID", "Mailbox", "FromEmail", "ReceivedDate", "MessageID", "ConversationID", "InternetMessageID", "Status"}),
+    #"Added Custom" = Table.AddColumn(#"Reordered Columns", "ReceivedDay", each Date.From([ReceivedDate])),
+    #"Reordered Columns1" = Table.ReorderColumns(#"Added Custom",{"ID", "Mailbox", "FromEmail", "ReceivedDate", "ReceivedDay", "MessageID", "ConversationID", "InternetMessageID", "Status"}),
+    #"Changed Type" = Table.TransformColumnTypes(#"Reordered Columns1",{{"ReceivedDay", type date}}),
+    #"Added Custom1" = Table.AddColumn(#"Changed Type", "ReceivedTime", each Time.From([ReceivedDate])),
+    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom1",{{"ReceivedTime", type time}}),
+    #"Reordered Columns2" = Table.ReorderColumns(#"Changed Type1",{"ID", "Mailbox", "FromEmail", "ReceivedDate", "ReceivedDay", "ReceivedTime", "MessageID", "ConversationID", "InternetMessageID", "Status"}),
+    #"Added Custom2" = Table.AddColumn(#"Reordered Columns2", "ReceivedHour", each Time.Hour([ReceivedDate])),
+    #"Changed Type2" = Table.TransformColumnTypes(#"Added Custom2",{{"ReceivedHour", Int64.Type}}),
+    #"Reordered Columns3" = Table.ReorderColumns(#"Changed Type2",{"ID", "Mailbox", "FromEmail", "ReceivedDate", "ReceivedDay", "ReceivedTime", "ReceivedHour", "MessageID", "ConversationID", "InternetMessageID", "Status"}),
+    #"Added Custom3" = Table.AddColumn(#"Reordered Columns3", "WeekStart", each Date.StartOfWeek([ReceivedDate], Day.Monday)),
+    #"Changed Type3" = Table.TransformColumnTypes(#"Added Custom3",{{"WeekStart", type date}}),
+    #"Reordered Columns4" = Table.ReorderColumns(#"Changed Type3",{"ID", "Mailbox", "FromEmail", "ReceivedDate", "ReceivedDay", "ReceivedTime", "ReceivedHour", "WeekStart", "MessageID", "ConversationID", "InternetMessageID", "Status"}),
+    #"Added Custom4" = Table.AddColumn(#"Reordered Columns4", "MonthStart", each Date.StartOfMonth([ReceivedDay])),
+    #"Changed Type4" = Table.TransformColumnTypes(#"Added Custom4",{{"MonthStart", type date}}),
+    #"Reordered Columns5" = Table.ReorderColumns(#"Changed Type4",{"ID", "Mailbox", "FromEmail", "ReceivedDate", "ReceivedDay", "ReceivedTime", "ReceivedHour", "WeekStart", "MonthStart", "MessageID", "ConversationID", "InternetMessageID", "Status"}),
+    #"Added Custom5" = Table.AddColumn(#"Reordered Columns5", "Check_Date", each let 
+    Check = try [ReceivedDate]
+in 
+   if Check[HasError] then "Invalid"
+   else if Check[Value] = null then "Missing"
+   else if Value.Is(Check[Value], type datetime) then "Valid"
+   else "Invalid"),
+    #"Changed Type5" = Table.TransformColumnTypes(#"Added Custom5",{{"Check_Date", type text}}),
+    #"Reordered Columns6" = Table.ReorderColumns(#"Changed Type5",{"ID", "Mailbox", "FromEmail", "ReceivedDate", "ReceivedDay", "ReceivedTime", "ReceivedHour", "WeekStart", "MonthStart", "Check_Date", "MessageID", "ConversationID", "InternetMessageID", "Status"})
+in
+    #"Reordered Columns6"
+
+## MailOutgoing_Processed_1
+
+let
+    Source = MailOutgoing,
+    #"Reordered Columns" = Table.ReorderColumns(Source,{"ID", "ToEmaIL", "SendTime", "MessageID", "ConversationID", "InternetMessageID"}),
+    #"Added Custom" = Table.AddColumn(#"Reordered Columns", "SentDay", each Date.From([SendTime])),
+    #"Changed Type" = Table.TransformColumnTypes(#"Added Custom",{{"SentDay", type date}}),
+    #"Reordered Columns1" = Table.ReorderColumns(#"Changed Type",{"ID", "ToEmaIL", "SendTime", "SentDay", "MessageID", "ConversationID", "InternetMessageID"}),
+    #"Added Custom1" = Table.AddColumn(#"Reordered Columns1", "SentTimeOfDay", each Time.From([SendTime])),
+    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom1",{{"SentTimeOfDay", type time}}),
+    #"Reordered Columns2" = Table.ReorderColumns(#"Changed Type1",{"ID", "ToEmaIL", "SendTime", "SentDay", "SentTimeOfDay", "MessageID", "ConversationID", "InternetMessageID"}),
+    #"Added Custom2" = Table.AddColumn(#"Reordered Columns2", "SentHour", each Time.Hour([SendTime])),
+    #"Changed Type2" = Table.TransformColumnTypes(#"Added Custom2",{{"SentHour", Int64.Type}}),
+    #"Reordered Columns3" = Table.ReorderColumns(#"Changed Type2",{"ID", "ToEmaIL", "SendTime", "SentDay", "SentTimeOfDay", "SentHour", "MessageID", "ConversationID", "InternetMessageID"}),
+    #"Added Custom3" = Table.AddColumn(#"Reordered Columns3", "WeekStart", each Date.StartOfWeek([SentDay], Day.Monday)),
+    #"Changed Type3" = Table.TransformColumnTypes(#"Added Custom3",{{"WeekStart", type date}}),
+    #"Reordered Columns4" = Table.ReorderColumns(#"Changed Type3",{"ID", "ToEmaIL", "SendTime", "SentDay", "SentTimeOfDay", "SentHour", "WeekStart", "MessageID", "ConversationID", "InternetMessageID"}),
+    #"Added Custom4" = Table.AddColumn(#"Reordered Columns4", "MonthStart", each Date.StartOfMonth([SentDay])),
+    #"Changed Type4" = Table.TransformColumnTypes(#"Added Custom4",{{"MonthStart", type date}}),
+    #"Reordered Columns5" = Table.ReorderColumns(#"Changed Type4",{"ID", "ToEmaIL", "SendTime", "SentDay", "SentTimeOfDay", "SentHour", "WeekStart", "MonthStart", "MessageID", "ConversationID", "InternetMessageID"}),
+    #"Added Custom5" = Table.AddColumn(#"Reordered Columns5", "Check_Date", each let
+ Check = try [SendTime]
+in 
+  if Check[HasError] then "Invalid"
+  else if Check[Value] = null then "Missing"
+  else if Value.Is(Check[Value], type datetime) then "Valid"
+  else "Invalid"),
+    #"Changed Type5" = Table.TransformColumnTypes(#"Added Custom5",{{"Check_Date", type text}}),
+    #"Reordered Columns6" = Table.ReorderColumns(#"Changed Type5",{"ID", "Mailbox", "ToEmaIL", "SendTime", "SentDay", "SentTimeOfDay", "SentHour", "WeekStart", "MonthStart", "Check_Date", "MessageID", "ConversationID", "InternetMessageID"})
+in
+    #"Reordered Columns6"
+
+
+## MailIncoming_Standarized
+
+let
+    Source = MailIncoming_Processed_1,
+    #"Renamed Columns" = Table.RenameColumns(Source,{{"ReceivedDate", "EventDateTime"}, {"ReceivedDay", "EventDay"}, {"ReceivedTime", "EventTime"}, {"ReceivedHour", "EventHour"}}),
+    #"Removed Columns" = Table.RemoveColumns(#"Renamed Columns",{"Status"}),
+    #"Added Custom" = Table.AddColumn(#"Removed Columns", "Direction", each "Incoming"),
+    #"Added Custom1" = Table.AddColumn(#"Added Custom", "ToEmail", each null),
+    #"Changed Type" = Table.TransformColumnTypes(#"Added Custom1",{{"Direction", type text}}),
+    #"Reordered Columns" = Table.ReorderColumns(#"Changed Type",{"ID", "Mailbox", "Direction", "FromEmail", "ToEmail", "EventDateTime", "EventDay", "EventTime", "EventHour", "WeekStart", "MonthStart", "Check_Date", "MessageID", "ConversationID", "InternetMessageID"}),
+    #"Changed Type1" = Table.TransformColumnTypes(#"Reordered Columns",{{"ToEmail", type text}})
+in
+    #"Changed Type1"
+
+## MailOutgoing_Standarized 
+
+let
+    Source = MailOutgoing_Processed_1,
+    #"Renamed Columns" = Table.RenameColumns(Source,{{"SendTime", "EventDateTime"}, {"SentDay", "EventDay"}, {"SentTimeOfDay", "EventTime"}, {"SentHour", "EventHour"}}),
+    #"Added Custom" = Table.AddColumn(#"Renamed Columns", "Direction", each "Outgoing"),
+    #"Changed Type" = Table.TransformColumnTypes(#"Added Custom",{{"Direction", type text}}),
+    #"Added Custom1" = Table.AddColumn(#"Changed Type", "FromEmail", each null),
+    #"Reordered Columns" = Table.ReorderColumns(#"Added Custom1",{"ID", "Mailbox", "ToEmaIL", "EventDateTime", "EventDay", "EventTime", "EventHour", "WeekStart", "MonthStart", "Check_Date", "FromEmail", "Direction", "MessageID", "ConversationID", "InternetMessageID"}),
+    #"Renamed Columns1" = Table.RenameColumns(#"Reordered Columns",{{"ToEmaIL", "ToEmail"}})
+in
+    #"Renamed Columns1"
+
+
+## Email_Activity
+
+let
+    Source = Table.Combine({MailIncoming_Standarized, MailOutgoing_Standarized}),
+    #"Added Custom" = Table.AddColumn(Source, "Event_ID", each if [ID] = null then null
+else if [Direction] = "Incoming" then
+  "IN-" & Text.From([ID])
+else if [Direction] = "Outgoing" then
+  "OUT-" & Text.From([ID])
+else null),
+    #"Reordered Columns1" = Table.ReorderColumns(#"Added Custom",{"ID", "Event_ID", "Mailbox", "Direction", "FromEmail", "ToEmail", "EventDateTime", "EventDay", "EventTime", "EventHour", "WeekStart", "MonthStart", "Check_Date", "MessageID", "ConversationID", "InternetMessageID"}),
+    #"Renamed Columns" = Table.RenameColumns(#"Reordered Columns1",{{"ID", "Sharepoint_ID"}}),
+    #"Changed Type" = Table.TransformColumnTypes(#"Renamed Columns",{{"Event_ID", type text}}),
+    #"Added Custom1" = Table.AddColumn(#"Changed Type", "DayOfWeekNumber", each Date.DayOfWeek([EventDay], Day.Monday) + 1),
+    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom1",{{"DayOfWeekNumber", Int64.Type}}),
+    #"Added Custom2" = Table.AddColumn(#"Changed Type1", "DayOfWeekName", each Date.DayOfWeekName([EventDay], "en-GB")),
+    #"Changed Type2" = Table.TransformColumnTypes(#"Added Custom2",{{"DayOfWeekName", type text}}),
+    #"Reordered Columns" = Table.ReorderColumns(#"Changed Type2",{"Sharepoint_ID", "Event_ID", "Mailbox", "Direction", "FromEmail", "ToEmail", "EventDateTime", "EventDay", "EventTime", "EventHour", "DayOfWeekNumber", "DayOfWeekName", "WeekStart", "MonthStart", "Check_Date", "MessageID", "ConversationID", "InternetMessageID"})
+in
+    #"Reordered Columns"
+
+```
+
+Excelente, Florencia. Ahora que tenemos el código M completo, podemos realizar una evaluación mucho más precisa de la arquitectura.
+
+Y te adelanto mi conclusión: **sí vale la pena refactorizar estas queries antes de continuar con el desarrollo del calendario laboral.**
+
+He identificado varias oportunidades de simplificación, además de una pequeña debilidad en el tratamiento de fechas inválidas que podemos corregir durante la refactorización.
+
+# AR-04 — Query Consolidation Assessment
+
+## 1. Análisis del código actual
+
+Contabilizando los Applied Steps que me acabás de compartir, incluyendo `Source`, tenemos lo siguiente:
+
+| Query | Applied Steps |
+|---|---:|
+| MailIncoming_Processed_1 | 20 |
+| MailOutgoing_Processed_1 | 20 |
+| MailIncoming_Standarized | 8 |
+| MailOutgoing_Standarized | 7 |
+| Email_Activity | 10 |
+| **Total** | **65** |
+
+De estos 65 pasos, muchos corresponden a operaciones de reordenamiento de columnas, asignación de tipos de datos y transformaciones repetidas.
+
+Esto es completamente normal cuando desarrollamos mediante la interfaz gráfica de Power Query. Cada acción que realizamos queda registrada como un paso independiente.
+
+Ahora que tenemos una estructura funcional y validada, podemos simplificar el código M directamente.
+
+## 2. Primera oportunidad de mejora — Reordered Columns
+
+Por ejemplo, en `MailIncoming_Processed_1` encontramos:
+
+```powerquery
+#"Reordered Columns"
+#"Reordered Columns1"
+#"Reordered Columns2"
+#"Reordered Columns3"
+#"Reordered Columns4"
+#"Reordered Columns5"
+#"Reordered Columns6"
+```
+
+Hemos reordenado las columnas siete veces dentro de una misma query.
+
+Esto ocurrió porque, mientras desarrollábamos el modelo, queríamos visualizar cada nueva columna junto a los datos que la originaban.
+
+Era útil durante el desarrollo. Ahora podemos conservar únicamente el ordenamiento final de `Email_Activity`.
+
+Entre las cinco queries tenemos **18 operaciones de reordenamiento que podemos reducir a una**.
+
+Esto simplifica considerablemente el código, aunque Power Query puede optimizar internamente algunas de estas operaciones y la reducción de pasos no implica necesariamente una mejora proporcional del rendimiento.
+
+## 3. Segunda oportunidad — Changed Type
+
+Actualmente tenemos secuencias como esta:
+
+```powerquery
+#"Added Custom" =
+    Table.AddColumn(
+        Source,
+        "ReceivedDay",
+        each Date.From([ReceivedDate])
+    ),
+
+#"Changed Type" =
+    Table.TransformColumnTypes(
+        #"Added Custom",
+        {{"ReceivedDay", type date}}
+    )
+```
+
+Podemos realizar ambas operaciones en un único paso.
+
+```powerquery
+AddedEventDay =
+    Table.AddColumn(
+        Source,
+        "EventDay",
+        each Date.From([EventDateTime]),
+        type date
+    )
+```
+
+`Table.AddColumn` admite un cuarto argumento opcional que permite especificar directamente el tipo de dato de la nueva columna.
+
+Esto también mejora la legibilidad del código.
+
+## 4. Tercera oportunidad — Transformaciones temporales duplicadas
+
+Esta es, para mí, la mejora más importante.
+
+Actualmente hemos implementado prácticamente el mismo algoritmo en ambas queries Processed.
+
+| Incoming | Outgoing | Transformation |
+|---|---|---|
+| ReceivedDay | SentDay | Date.From |
+| ReceivedTime | SentTimeOfDay | Time.From |
+| ReceivedHour | SentHour | Time.Hour |
+| WeekStart | WeekStart | Date.StartOfWeek |
+| MonthStart | MonthStart | Date.StartOfMonth |
+| Check_Date | Check_Date | Timestamp validation |
+
+Si primero estandarizamos `ReceivedDate` y `SendTime` bajo el nombre común `EventDateTime`, podemos definir toda esta lógica una única vez después del Append.
+
+Esto también nos permitirá incorporar posteriormente `BusinessEventDay` sin tener que modificar dos queries distintas.
+
+## 5. Cuarta oportunidad — Tratamiento de fechas inválidas
+
+Hay un detalle interesante en el orden de las operaciones actuales.
+
+Primero ejecutamos:
+
+```powerquery
+Date.From([ReceivedDate])
+Time.From([ReceivedDate])
+Time.Hour([ReceivedDate])
+```
+
+Y posteriormente verificamos:
+
+```powerquery
+Check = try [ReceivedDate]
+```
+
+Esto significa que una fecha inválida podría producir errores en las columnas derivadas aunque `Check_Date` identifique correctamente el problema.
+
+Durante la refactorización propongo invertir este orden.
+
+1. Evaluar el timestamp original.
+2. Clasificarlo como `Valid`, `Missing` o `Invalid`.
+3. Calcular los atributos temporales únicamente cuando sea válido.
+4. Devolver `null` en los atributos derivados cuando sea inválido o esté ausente.
+5. Conservar el registro y sus identificadores para los controles de calidad.
+
+También mantendremos el criterio actual de que un timestamp válido debe ser de tipo `datetime`. No introduciremos conversiones de zona horaria ni reinterpretaciones de fechas de texto.
+
+---
+
+# 6. Nueva arquitectura propuesta
+
+Una vez revisado el código, confirmo mi recomendación de pasar de siete a cinco queries.
+
+```mermaid
+flowchart TD
+    A[SharePoint Incoming] --> B[MailIncoming]
+    C[SharePoint Outgoing] --> D[MailOutgoing]
+
+    B --> E[MailIncoming_Standarized]
+    D --> F[MailOutgoing_Standarized]
+
+    E --> G[Email_Activity]
+    F --> G
+
+    G --> H[Data Quality]
+    G --> I[Pivot Tables]
+    I --> J[KPI Calculations]
+
+    B --> H
+    D --> H
+
+    style B fill:#d5e8d4,color:#000
+    style D fill:#d5e8d4,color:#000
+    style E fill:#fff2cc,color:#000
+    style F fill:#fff2cc,color:#000
+    style G fill:#d5e8d4,color:#000
+    style H fill:#dae8fc,color:#000
+```
+
+### Responsabilidades de cada query
+
+| Query | Responsibility | Load |
+|---|---|---|
+| MailIncoming | Retrieve original incoming data | Worksheet |
+| MailOutgoing | Retrieve original outgoing data | Worksheet |
+| MailIncoming_Standarized | Standardize incoming schema | Connection Only |
+| MailOutgoing_Standarized | Standardize outgoing schema | Connection Only |
+| Email_Activity | Append, validate and enrich events | Worksheet |
+
+Las siguientes queries dejarán de ser necesarias una vez completadas las pruebas:
+
+- `MailIncoming_Processed_1`
+- `MailOutgoing_Processed_1`
+
+Por ahora **no vamos a eliminarlas**.
+
+También conservaré inicialmente la ortografía actual de `Standarized`, aunque en inglés la forma correcta es `Standardized`, para evitar introducir cambios de nombres simultáneamente con los cambios de lógica.
+
+---
+
+# 7. Estrategia de refactorización
+
+Como desarrolladora seguramente reconocerás este enfoque de tus proyectos de 42. Tenemos una implementación que funciona y queremos cambiar su estructura interna preservando su comportamiento observable.
+
+Vamos a construir una versión paralela de prueba.
+
+| Current query | Temporary replacement |
+|---|---|
+| MailIncoming_Standarized | TEST_Incoming |
+| MailOutgoing_Standarized | TEST_Outgoing |
+| Email_Activity | TEST_Email_Activity |
+
+Esto nos permitirá comparar los resultados de ambas implementaciones antes de sustituir la original.
+
+Temporalmente aumentaremos la cantidad de queries durante las pruebas. Al finalizar, retiraremos las consultas auxiliares.
+
+Las queries de prueba serán referencias independientes de las RAW y no modificarán las tablas existentes.
+
+# AR-04.1 — Incoming Standardization Refactoring
+
+Comencemos con la primera.
+
+## Paso 1. Crear la query de prueba
+
+1. Abrí Power Query Editor.
+2. Hacé clic derecho sobre `MailIncoming`.
+3. Seleccioná **Reference**.
+4. Renombrá la nueva query:
+
+`TEST_Incoming`
+
+5. Seleccioná **Home → Advanced Editor**.
+6. Reemplazá el contenido completo por el siguiente código.
+
+## Paso 2. Nuevo código M
+
+```powerquery
+let
+    // Retrieve original incoming email records
+    Source = MailIncoming,
+
+    // Retain only the fields required for integration
+    SelectedColumns = Table.SelectColumns(
+        Source,
+        {
+            "ID",
+            "Mailbox",
+            "FromEmail",
+            "ReceivedDate",
+            "MessageID",
+            "ConversationID",
+            "InternetMessageID"
+        }
+    ),
+
+    // Standardize the event timestamp
+    RenamedColumns = Table.RenameColumns(
+        SelectedColumns,
+        {
+            {"ReceivedDate", "EventDateTime"}
+        }
+    ),
+
+    // Identify the event direction
+    AddedDirection = Table.AddColumn(
+        RenamedColumns,
+        "Direction",
+        each "Incoming",
+        type text
+    ),
+
+    // Complete the common email event schema
+    AddedToEmail = Table.AddColumn(
+        AddedDirection,
+        "ToEmail",
+        each null,
+        type text
+    )
+
+in
+    AddedToEmail
+```
+
+## ¿Qué hemos hecho?
+
+Hemos reducido las responsabilidades de esta query a cinco pasos.
+
+| Applied Step | Purpose |
+|---|---|
+| Source | Reference original incoming records |
+| SelectedColumns | Retain required source fields |
+| RenamedColumns | Standardize timestamp name |
+| AddedDirection | Identify incoming events |
+| AddedToEmail | Complete the common schema |
+
+Utilizamos `Table.SelectColumns` para definir explícitamente las columnas necesarias. Así, si en el futuro alguien incorpora nuevas columnas a la lista de SharePoint, estas no se incorporarán accidentalmente al dataset consolidado.
+
+Seguimos excluyendo `Status`, tal como hacíamos en la implementación anterior.
+
+La columna seguirá disponible en RAW para futuras investigaciones relacionadas con la gestión de solicitudes.
+
+## Paso 3. Validar el resultado
+
+Presioná **Done**.
+
+Deberías obtener una tabla con las siguientes nueve columnas:
+
+| Nº | Column | Expected content |
+|---|---|---|
+| 1 | ID | SharePoint ID |
+| 2 | Mailbox | Shared mailbox |
+| 3 | FromEmail | Sender address |
+| 4 | EventDateTime | Original received timestamp |
+| 5 | MessageID | Message identifier |
+| 6 | ConversationID | Conversation identifier |
+| 7 | InternetMessageID | Internet message identifier |
+| 8 | Direction | Incoming |
+| 9 | ToEmail | null |
+
+Es completamente intencional que todavía no aparezcan `EventDay`, `EventTime`, `EventHour`, `WeekStart`, `MonthStart` ni `Check_Date`.
+
+Las construiremos posteriormente en la query consolidada.
+
+## Paso 4. Checklist de validación
+
+- [ ] La query contiene cinco Applied Steps.
+- [ ] Existen nueve columnas.
+- [ ] La cantidad de registros coincide con MailIncoming (55 en nuestra última comprobación).
+- [ ] EventDateTime conserva las fechas y horas originales.
+- [ ] EventDateTime conserva el tipo Date/Time.
+- [ ] Direction contiene exclusivamente Incoming.
+- [ ] ToEmail contiene valores null.
+- [ ] Los identificadores originales se conservan.
+- [ ] No aparecen errores nuevos.
+
+Guardá la query como **Only Create Connection**.
+
+---
+
+# 8. Resultado esperado de la refactorización completa
+
+| Metric | Original architecture | Current architecture | Target architecture |
+|---|---:|---:|---:|
+| Total queries | 7 | 7 | 5 |
+| Loaded queries | 5 | 3 | 3 |
+| Connection Only queries | 2 | 4 | 2 |
+| Temporal calculation implementations | 2 | 2 | 1 |
+| Final dataset columns | 18 | 18 | 18 |
+| Integration quality controls | 3 | 5 | 5 |
+
+El objetivo es reducir la complejidad del código conservando la trazabilidad, las funcionalidades y la estructura que utilizan nuestros indicadores.
+
+**Comencemos solamente con `TEST_Incoming`.** Una vez que confirmemos su estructura, construiremos `TEST_Outgoing` y finalmente la nueva versión de `Email_Activity`, donde estará la mayor parte de la lógica común de nuestro modelo.
+
+
+```
+todo el checklist de validacion da bien.
+
+¡Perfecto! Podemos dar por validada la primera query refactorizada.
+AR-04.1 — Incoming Standardization Refactoring ✅
+Verification	Status
+Five Applied Steps	✅ PASS
+Nine output columns	✅ PASS
+Record count reconciliation	✅ PASS
+Timestamp preservation	✅ PASS
+Date/Time data type	✅ PASS
+Direction assignment	✅ PASS
+Null recipient field	✅ PASS
+Original identifiers preserved	✅ PASS
+No transformation errors	✅ PASS
+
+Ya podemos continuar con la segunda.
+AR-04.2 — Outgoing Standardization Refactoring
+
+Aplicaremos exactamente el mismo principio que utilizamos para Incoming, adaptándolo a las particularidades de los correos salientes.
+
+Hay un detalle importante que debemos conservar de tu código original: la columna de origen se llama ToEmaIL, con una combinación particular de mayúsculas y minúsculas.
+
+Aprovecharemos el mismo paso que estandariza el timestamp para corregir su nombre a ToEmail.
+Paso 1. Crear la query
+
+    Abrí Power Query Editor.
+    Hacé clic derecho sobre MailOutgoing.
+    Seleccioná Reference.
+    Renombrá la nueva query como TEST_Outgoing.
+    Seleccioná Home → Advanced Editor.
+    Reemplazá el contenido completo por el siguiente código.
+
+Paso 2. Código M
+let
+    // Retrieve original outgoing email records
+    Source = MailOutgoing,
+
+    // Retain only the fields required for integration
+    SelectedColumns = Table.SelectColumns(
+        Source,
+        {
+            "ID",
+            "Mailbox",
+            "ToEmaIL",
+            "SendTime",
+            "MessageID",
+            "ConversationID",
+            "InternetMessageID"
+        }
+    ),
+
+    // Standardize timestamp and recipient column names
+    RenamedColumns = Table.RenameColumns(
+        SelectedColumns,
+        {
+            {"SendTime", "EventDateTime"},
+            {"ToEmaIL", "ToEmail"}
+        }
+    ),
+
+    // Identify the event direction
+    AddedDirection = Table.AddColumn(
+        RenamedColumns,
+        "Direction",
+        each "Outgoing",
+        type text
+    ),
+
+    // Complete the common email event schema
+    AddedFromEmail = Table.AddColumn(
+        AddedDirection,
+        "FromEmail",
+        each null,
+        type text
+    )
+
+in
+    AddedFromEmail
+Paso 3. Comparación de ambas queries
+
+Una vez implementada, tendremos dos queries con las mismas nueve columnas, aunque su orden físico sea diferente.
+Column	TEST_Incoming	TEST_Outgoing
+ID	Original ID	Original ID
+Mailbox	Original Mailbox	Original Mailbox
+FromEmail	Original sender	null
+ToEmail	null	Original recipient
+EventDateTime	ReceivedDate	SendTime
+MessageID	Original	Original
+ConversationID	Original	Original
+InternetMessageID	Original	Original
+Direction	Incoming	Outgoing
+
+No necesitamos reordenar las columnas en esta etapa. Table.Combine realiza el Append utilizando los nombres de las columnas, independientemente de su posición.
+
+El ordenamiento definitivo lo realizaremos una única vez al finalizar TEST_Email_Activity.
+Paso 4. Checklist de validación
+
+    La query contiene cinco Applied Steps.
+    Existen nueve columnas.
+    La cantidad de registros coincide con MailOutgoing (7 en nuestra última comprobación).
+    EventDateTime conserva los timestamps originales de SendTime.
+    EventDateTime conserva el tipo Date/Time.
+    Direction contiene exclusivamente Outgoing.
+    FromEmail contiene exclusivamente valores null.
+    ToEmail conserva las direcciones originales de los destinatarios.
+    La columna ToEmaIL ha sido correctamente renombrada a ToEmail.
+    Los identificadores originales se conservan.
+    No aparecen errores nuevos.
+
+Guardá la query como Only Create Connection.
+
+
+3. Estado de la refactorización
+Task	Status
+AR-04.1 — TEST_Incoming	✅ Validated
+AR-04.2 — TEST_Outgoing	🔵 In progress
+AR-04.3 — TEST_Email_Activity	⬜ Pending
+AR-04.4 — Dataset equivalence validation	⬜ Pending
+AR-04.5 — Production query replacement	⬜ Pending
+AR-04.6 — Obsolete query removal	⬜ Pending
+Una vez validada TEST_Outgoing, llegaremos a la parte más interesante de la refactorización: la centralización de todas las transformaciones temporales dentro de TEST_Email_Activity.
+
+Allí implementaremos también la mejora del tratamiento de timestamps inválidos y utilizaremos nombres descriptivos para todos los Applied Steps, reemplazando los actuales Added Custom1, Added Custom2, Changed Type3, etc., para facilitar el mantenimiento y el futuro Knowledge Transfer.
+
+```
+
+bien. no he visto ningun error ni problema. toda la checklist valida bien
+```
+
+¡Excelente! Ya tenemos las dos queries de estandarización refactorizadas y validadas.
+
+| Query | Applied Steps | Columns | Validation |
+|---|---:|---:|---|
+| TEST_Incoming | 5 | 9 | ✅ PASS |
+| TEST_Outgoing | 5 | 9 | ✅ PASS |
+
+Ahora llegamos al núcleo de nuestra refactorización.
+
+# AR-04.3 — TEST_Email_Activity
+
+En esta query vamos a centralizar todas las transformaciones comunes a los correos entrantes y salientes.
+
+## 1. Objetivos de la nueva query
+
+- Consolidar ambas fuentes mediante Append.
+- Generar el identificador único `Event_ID`.
+- Validar los timestamps antes de calcular los atributos temporales.
+- Centralizar las transformaciones de fecha y hora.
+- Evitar la propagación de errores en las columnas temporales derivadas.
+- Definir los tipos de datos durante la creación de las columnas.
+- Reordenar las columnas una única vez.
+- Mantener la compatibilidad con nuestras 18 columnas originales.
+
+Además, incorporaremos comentarios en inglés y nombres descriptivos para facilitar el mantenimiento y el futuro Knowledge Transfer.
+
+## 2. Arquitectura interna
+
+```mermaid
+flowchart TD
+    A[TEST_Incoming] --> C[Append]
+    B[TEST_Outgoing] --> C
+    C --> D[Event Identification]
+    D --> E[Timestamp Validation]
+    E --> F[Date and Time Extraction]
+    F --> G[Temporal Attributes]
+    G --> H[Final Column Order]
+    H --> I[TEST_Email_Activity]
+
+    style A fill:#d5e8d4,color:#000
+    style B fill:#d5e8d4,color:#000
+    style E fill:#fff2cc,color:#000
+    style I fill:#dae8fc,color:#000
+```
+
+# 3. Crear la query
+
+1. Abrí Power Query Editor.
+2. Andá a **Home → New Source → Other Sources → Blank Query**.
+3. Renombrá la nueva query como `TEST_Email_Activity`.
+4. Seleccioná **Home → Advanced Editor**.
+5. Reemplazá el contenido completo por el siguiente código.
+
+## Código M
+
+```powerquery
+let
+    // ==================================================
+    // 01. DATA CONSOLIDATION
+    // ==================================================
+
+    CombinedEvents = Table.Combine(
+        {
+            TEST_Incoming,
+            TEST_Outgoing
+        }
+    ),
+
+    // ==================================================
+    // 02. EVENT IDENTIFICATION
+    // ==================================================
+
+    RenamedSharepointID = Table.RenameColumns(
+        CombinedEvents,
+        {
+            {"ID", "Sharepoint_ID"}
+        }
+    ),
+
+    AddedEventID = Table.AddColumn(
+        RenamedSharepointID,
+        "Event_ID",
+        each
+            if [Sharepoint_ID] = null then null
+            else if [Direction] = "Incoming" then
+                "IN-" & Text.From([Sharepoint_ID])
+            else if [Direction] = "Outgoing" then
+                "OUT-" & Text.From([Sharepoint_ID])
+            else null,
+        type text
+    ),
+
+    // ==================================================
+    // 03. TIMESTAMP VALIDATION
+    // ==================================================
+
+    AddedDateValidation = Table.AddColumn(
+        AddedEventID,
+        "Check_Date",
+        each
+            let
+                Check = try [EventDateTime]
+            in
+                if Check[HasError] then "Invalid"
+                else if Check[Value] = null then "Missing"
+                else if Value.Is(Check[Value], type datetime)
+                    then "Valid"
+                else "Invalid",
+        type text
+    ),
+
+    // ==================================================
+    // 04. DATE AND TIME EXTRACTION
+    // ==================================================
+
+    AddedEventDay = Table.AddColumn(
+        AddedDateValidation,
+        "EventDay",
+        each
+            if [Check_Date] = "Valid"
+            then Date.From([EventDateTime])
+            else null,
+        type date
+    ),
+
+    AddedEventTime = Table.AddColumn(
+        AddedEventDay,
+        "EventTime",
+        each
+            if [Check_Date] = "Valid"
+            then Time.From([EventDateTime])
+            else null,
+        type time
+    ),
+
+    AddedEventHour = Table.AddColumn(
+        AddedEventTime,
+        "EventHour",
+        each
+            if [EventTime] = null then null
+            else Time.Hour([EventTime]),
+        Int64.Type
+    ),
+
+    // ==================================================
+    // 05. WEEKDAY ATTRIBUTES
+    // ==================================================
+
+    AddedDayOfWeekNumber = Table.AddColumn(
+        AddedEventHour,
+        "DayOfWeekNumber",
+        each
+            if [EventDay] = null then null
+            else Date.DayOfWeek([EventDay], Day.Monday) + 1,
+        Int64.Type
+    ),
+
+    AddedDayOfWeekName = Table.AddColumn(
+        AddedDayOfWeekNumber,
+        "DayOfWeekName",
+        each
+            if [EventDay] = null then null
+            else Date.DayOfWeekName([EventDay], "en-GB"),
+        type text
+    ),
+
+    // ==================================================
+    // 06. REPORTING PERIOD ATTRIBUTES
+    // ==================================================
+
+    AddedWeekStart = Table.AddColumn(
+        AddedDayOfWeekName,
+        "WeekStart",
+        each
+            if [EventDay] = null then null
+            else Date.StartOfWeek([EventDay], Day.Monday),
+        type date
+    ),
+
+    AddedMonthStart = Table.AddColumn(
+        AddedWeekStart,
+        "MonthStart",
+        each
+            if [EventDay] = null then null
+            else Date.StartOfMonth([EventDay]),
+        type date
+    ),
+
+    // ==================================================
+    // 07. FINAL DATASET STRUCTURE
+    // ==================================================
+
+    FinalColumnOrder = Table.ReorderColumns(
+        AddedMonthStart,
+        {
+            "Sharepoint_ID",
+            "Event_ID",
+            "Mailbox",
+            "Direction",
+            "FromEmail",
+            "ToEmail",
+            "EventDateTime",
+            "EventDay",
+            "EventTime",
+            "EventHour",
+            "DayOfWeekNumber",
+            "DayOfWeekName",
+            "WeekStart",
+            "MonthStart",
+            "Check_Date",
+            "MessageID",
+            "ConversationID",
+            "InternetMessageID"
+        }
+    )
+
+in
+    FinalColumnOrder
+```
+
+# 4. ¿Qué mejoras hemos incorporado?
+
+## A. Validación previa de los timestamps
+
+Ahora la columna `Check_Date` se genera antes de realizar cualquier transformación temporal.
+
+| EventDateTime | Check_Date | EventDay | EventHour |
+|---|---|---|---|
+| 21/12/2026 14:35 | Valid | 21/12/2026 | 14 |
+| null | Missing | null | null |
+| Invalid text | Invalid | null | null |
+| Error | Invalid | null | null |
+
+Esto permite conservar los registros problemáticos para su investigación y evitar que el error se propague a las columnas derivadas.
+
+La columna original `EventDateTime` permanece intacta. Si contiene un error de origen, seguirá siendo visible en esa columna para su diagnóstico.
+
+## B. Reutilización de atributos derivados
+
+Observá que ahora utilizamos:
+
+```powerquery
+Time.Hour([EventTime])
+```
+
+En lugar de volver a extraer información directamente de `EventDateTime`.
+
+De la misma manera, los siguientes campos se calculan utilizando `EventDay`:
+
+- DayOfWeekNumber.
+- DayOfWeekName.
+- WeekStart.
+- MonthStart.
+
+Esto establece una lógica común para todas las transformaciones temporales.
+
+## C. Consistencia de la definición semanal
+
+Tanto Incoming como Outgoing utilizarán exactamente la misma expresión:
+
+```powerquery
+Date.StartOfWeek([EventDay], Day.Monday)
+```
+
+Y conservamos la numeración europea que habíamos definido anteriormente.
+
+| DayOfWeekNumber | DayOfWeekName |
+|---:|---|
+| 1 | Monday |
+| 2 | Tuesday |
+| 3 | Wednesday |
+| 4 | Thursday |
+| 5 | Friday |
+| 6 | Saturday |
+| 7 | Sunday |
+
+## D. Preparación para el calendario laboral
+
+Cuando retomemos KC-02, podremos incorporar la integración con nuestra futura query `Calendar` en una única ubicación o utilizar `Email_Activity` como fuente de la agregación operativa.
+
+Ya no tendremos que mantener dos implementaciones de la misma regla de negocio.
+
+# 5. Validación de la nueva query
+
+Una vez que presiones **Done**, deberías encontrar los siguientes Applied Steps.
+
+| Nº | Applied Step |
+|---|---|
+| 1 | CombinedEvents |
+| 2 | RenamedSharepointID |
+| 3 | AddedEventID |
+| 4 | AddedDateValidation |
+| 5 | AddedEventDay |
+| 6 | AddedEventTime |
+| 7 | AddedEventHour |
+| 8 | AddedDayOfWeekNumber |
+| 9 | AddedDayOfWeekName |
+| 10 | AddedWeekStart |
+| 11 | AddedMonthStart |
+| 12 | FinalColumnOrder |
+
+## Checklist A — Dataset structure
+
+- [ ] Existen 12 Applied Steps.
+- [ ] Existen exactamente 18 columnas.
+- [ ] Los nombres de las columnas coinciden con `Email_Activity`.
+- [ ] El orden de las columnas coincide con `Email_Activity`.
+- [ ] No existen columnas duplicadas.
+- [ ] No aparecen errores inesperados.
+
+## Checklist B — Data types
+
+| Column | Expected Data Type |
+|---|---|
+| Sharepoint_ID | Whole Number |
+| Event_ID | Text |
+| Mailbox | Text |
+| Direction | Text |
+| FromEmail | Text |
+| ToEmail | Text |
+| EventDateTime | Date/Time |
+| EventDay | Date |
+| EventTime | Time |
+| EventHour | Whole Number |
+| DayOfWeekNumber | Whole Number |
+| DayOfWeekName | Text |
+| WeekStart | Date |
+| MonthStart | Date |
+| Check_Date | Text |
+| MessageID | Text |
+| ConversationID | Text |
+| InternetMessageID | Text |
+
+Prestá especial atención a los campos que heredamos de las queries RAW. Si alguno aparece como `Any` (el icono ABC 123), avisame para que evaluemos si debemos declarar explícitamente su tipo.
+
+## Checklist C — Data integrity
+
+- [ ] El total coincide con la suma de ambas fuentes.
+- [ ] Hay 55 Incoming y 7 Outgoing, si no llegaron nuevos correos.
+- [ ] Los identificadores Incoming comienzan con `IN-`.
+- [ ] Los identificadores Outgoing comienzan con `OUT-`.
+- [ ] EventDateTime conserva los timestamps originales.
+- [ ] EventHour contiene valores entre 0 y 23 para fechas válidas.
+- [ ] DayOfWeekNumber contiene valores entre 1 y 7 para fechas válidas.
+- [ ] DayOfWeekName aparece en inglés.
+- [ ] WeekStart corresponde al lunes de cada semana.
+- [ ] MonthStart corresponde al primer día de cada mes.
+- [ ] Check_Date devuelve los resultados esperados.
+
+# 6. Resultado de la simplificación del código
+
+Si esta nueva implementación supera las pruebas, habremos conseguido la siguiente reducción de pasos en las queries de transformación e integración.
+
+| Processing layer | Original | Refactored |
+|---|---:|---:|
+| Incoming Processed | 20 | 0 |
+| Outgoing Processed | 20 | 0 |
+| Incoming Standardized | 8 | 5 |
+| Outgoing Standardized | 7 | 5 |
+| Email Activity | 10 | 12 |
+| **Total Applied Steps** | **65** | **22** |
+
+Una reducción del **66,2 % de los pasos definidos en el código M**.
+
+Esto representa una mejora de simplicidad y mantenibilidad. El impacto sobre los tiempos de ejecución deberá medirse independientemente.
+
+---
+
+# 7. Próximo paso — Dataset Equivalence Validation
+
+En esta ocasión, a diferencia de las dos queries de prueba anteriores, me gustaría que guardaras `TEST_Email_Activity` temporalmente utilizando:
+
+**Close & Load To → Table → New Worksheet**
+
+Quiero que tengamos ambas versiones del dataset disponibles simultáneamente en Excel.
+
+Esto nos permitirá realizar una prueba de equivalencia entre la implementación original y la refactorizada, comparando los registros mediante `Event_ID`, independientemente del orden de las filas.
+
+Será nuestra prueba de regresión antes de sustituir las queries originales.
+
+**Por ahora, implementá el código, verificá los tres checklists y cargá la tabla en una nueva hoja. Conservá intactas todas las queries originales.**
+
+

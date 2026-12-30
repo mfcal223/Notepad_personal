@@ -190,3 +190,343 @@ KPI ID	KPI Name	Value	Unit	Source	Calculation Method	Classification
 	Average Outgoing Volume per Active Day		Emails/day	PT-03	Average	Plan Proposal
 
 Dejaría los identificadores vacíos hasta que actualicemos el catálogo.
+
+/////
+
+discussion acerca de que dias considerar. yo planteo  que se deben cosiderar todos los dias laborales y que los emails que se generen en dias no laborales, deberian contarse para el siguiente dia laboral
+
+Sí, es perfectamente posible. Y considerando el contexto operativo de WEALINS, me parece una decisión metodológica muy razonable.
+
+De hecho, tu planteo introduce un concepto que nos va a resultar muy útil para el resto del proyecto, especialmente cuando lleguemos a los indicadores de tiempo de respuesta y cumplimiento de SLA.
+
+Vamos a distinguir entre **la fecha en la que ocurre un evento y la fecha a la que se atribuye operativamente ese evento**.
+
+# 1. Nueva regla de negocio — Business Day Attribution
+
+Mantendríamos dos fechas diferentes para cada correo.
+
+| Field | Definition |
+|---|---|
+| `EventDay` | Fecha real en la que se recibió o envió el correo. |
+| `BusinessEventDay` | Fecha laboral a la que se atribuye el correo para el análisis operativo. |
+
+La primera columna ya existe en `Email_Activity`. La segunda sería una nueva columna calculada mediante Power Query.
+
+### Ejemplo
+
+Imaginemos que el lunes es feriado.
+
+| EventDay | Day | IsBusinessDay | BusinessEventDay |
+|---|---|---|---|
+| 18/12/2026 | Friday | Yes | 18/12/2026 |
+| 19/12/2026 | Saturday | No | 22/12/2026 |
+| 20/12/2026 | Sunday | No | 22/12/2026 |
+| 21/12/2026 | Monday — Holiday (ejemplo) | No | 22/12/2026 |
+| 22/12/2026 | Tuesday | Yes | 22/12/2026 |
+| 23/12/2026 | Wednesday | Yes | 23/12/2026 |
+
+De esta manera, todos los correos recibidos durante el fin de semana y el feriado se incorporan a la carga operativa del martes.
+
+La lógica también funcionaría perfectamente cuando existan varios feriados consecutivos o cuando coincidan con un cambio de mes o año.
+
+# 2. ¿Cómo afectaría esto a nuestros indicadores?
+
+Supongamos el siguiente escenario ficticio.
+
+| Day | Actual Email Volume | Business Day Email Volume |
+|---|---:|---:|
+| Monday | 20 | 20 |
+| Tuesday | 15 | 15 |
+| Wednesday | 0 | 0 |
+| Thursday | 10 | 10 |
+| Friday | 25 | 25 |
+| Saturday | 8 | — |
+| Sunday | 12 | — |
+| Monday | 30 | 50 |
+| **Total** | **120** | **120** |
+
+Observá dos cuestiones importantes:
+
+- El miércoles se incluye en el cálculo del promedio, aunque tenga cero correos, siempre que la monitorización haya funcionado correctamente.
+- El segundo lunes tiene una carga operativa de 50 correos, aunque solamente haya recibido 30 durante ese día.
+
+Con esta metodología:
+
+| KPI | Result |
+|---|---:|
+| Total Email Volume | 120 |
+| Number of Business Days | 6 |
+| Average Daily Email Volume | 20 |
+| Maximum Daily Email Volume | 50 |
+| Minimum Daily Email Volume | 0 |
+| Median Daily Email Volume | 17.5 |
+
+Esto representa mucho mejor la carga de trabajo que el servicio podría encontrarse al comenzar su jornada laboral.
+
+# 3. ¿Qué necesitamos desarrollar técnicamente?
+
+Este cambio justifica plenamente la creación de la **Calendar Table** que habíamos mencionado en nuestro plan de trabajo original.
+
+Propongo incorporar tres componentes nuevos.
+
+## A. Holiday Table
+
+Una tabla de configuración que contenga los días festivos aplicables a la empresa.
+
+Podríamos crearla en la hoja `Configuration`, donde ya tenemos los parámetros generales del modelo.
+
+Nombre propuesto:
+
+`tbl_Holidays`
+
+| HolidayDate | HolidayName | Active |
+|---|---|---|
+| 25/12/2026 | Christmas Day | TRUE |
+| 26/12/2026 | St Stephen's Day | TRUE |
+| 01/01/2027 | New Year's Day | TRUE |
+
+Estos son ejemplos de estructura. Posteriormente tendremos que validar el calendario laboral efectivo de la empresa, incluyendo posibles días de cierre adicionales o compensatorios.
+
+La ventaja de mantener esta información en una tabla de Excel es que podremos agregar los feriados de cada año sin modificar el código de Power Query.
+
+## B. Calendar Table
+
+Crearemos una nueva query en Power Query llamada `Calendar`.
+
+Esta generará automáticamente una fila por cada fecha del período de monitorización, independientemente de que existan correos registrados.
+
+Inicialmente propondría las siguientes columnas.
+
+| Column | Data Type | Purpose |
+|---|---|---|
+| CalendarDate | Date | Fecha del calendario |
+| Year | Whole Number | Año |
+| MonthNumber | Whole Number | Número del mes |
+| MonthStart | Date | Inicio del mes |
+| WeekStart | Date | Inicio de la semana |
+| DayOfWeekNumber | Whole Number | Lunes = 1, domingo = 7 |
+| DayOfWeekName | Text | Nombre del día |
+| IsWeekend | Boolean | Identificación de fines de semana |
+| IsHoliday | Boolean | Identificación de feriados |
+| HolidayName | Text | Nombre del feriado |
+| IsBusinessDay | Boolean | Identificación de días laborables |
+| BusinessEventDay | Date | Fecha de atribución operativa |
+
+El resultado sería algo similar a esto:
+
+| CalendarDate | Day | IsWeekend | IsHoliday | IsBusinessDay | BusinessEventDay |
+|---|---|---|---|---|---|
+| 24/12/2026 | Thursday | FALSE | FALSE | TRUE | 24/12/2026 |
+| 25/12/2026 | Friday | FALSE | TRUE | FALSE | 28/12/2026 |
+| 26/12/2026 | Saturday | TRUE | TRUE | FALSE | 28/12/2026 |
+| 27/12/2026 | Sunday | TRUE | FALSE | FALSE | 28/12/2026 |
+| 28/12/2026 | Monday | FALSE | FALSE | TRUE | 28/12/2026 |
+| 29/12/2026 | Tuesday | FALSE | FALSE | TRUE | 29/12/2026 |
+
+Incluso podemos implementar la atribución al siguiente día laboral utilizando una operación relativamente sencilla de Power Query llamada **Fill Up**.
+
+Para ello, generaremos inicialmente la fecha de atribución solamente para los días laborables, dejaremos los restantes como `null` y completaremos esos valores hacia arriba, con el calendario ordenado cronológicamente.
+
+El calendario deberá extenderse lo suficiente hacia el futuro para encontrar siempre el siguiente día laborable.
+
+## C. Business Day Activity
+
+Una nueva query que agrupe los correos según su fecha de atribución operativa.
+
+Nombre propuesto:
+
+`Business_Daily_Activity`
+
+| BusinessDate | Mailbox | Incoming | Outgoing | Total |
+|---|---|---:|---:|---:|
+| 21/12/2026 | IT | 15 | 5 | 20 |
+| 22/12/2026 | IT | 10 | 5 | 15 |
+| 23/12/2026 | IT | 0 | 0 | 0 |
+| 24/12/2026 | IT | 8 | 2 | 10 |
+| 28/12/2026 | IT | 35 | 15 | 50 |
+
+Esta tabla deberá incluir todos los días laborales monitorizados de cada mailbox, incluso aquellos sin actividad.
+
+Será nuestra fuente para los cálculos estadísticos de KC-02.
+
+# 4. ¿Qué sucede con las Pivot Tables que ya creamos?
+
+**No tenemos que rehacerlas.**
+
+Quiero conservar todo el trabajo que ya realizamos porque responde a preguntas de negocio diferentes.
+
+| Analysis | Date reference | Business question |
+|---|---|---|
+| Actual Email Activity | EventDay | When were emails actually received or sent? |
+| Business Day Activity | BusinessEventDay | How much email activity is attributed to each working day? |
+
+Por ejemplo, nuestro Heatmap debe continuar mostrando que determinados correos llegaron el sábado a las 14:00.
+
+Sería incorrecto trasladarlos al lunes a las 14:00 para ese análisis, porque estaríamos alterando el patrón real de recepción.
+
+La arquitectura propuesta quedaría así:
+
+```mermaid
+flowchart TD
+    A[Email_Activity] --> B[Actual Activity Analysis]
+    B --> C[PT02 - PT09]
+
+    D[Configuration] --> E[Calendar]
+    F[tbl_Holidays] --> E
+
+    A --> G[Business Day Attribution]
+    E --> G
+    G --> H[Business_Daily_Activity]
+    E --> H
+
+    H --> I[KC-02 Daily Statistics]
+    C --> J[Volume and Activity KPIs]
+
+    I --> K[Dashboard]
+    J --> K
+
+    style A fill:#d5f5e3,color:#000
+    style C fill:#d5f5e3,color:#000
+    style D fill:#d5f5e3,color:#000
+    style E fill:#fcf3cf,color:#000
+    style F fill:#fcf3cf,color:#000
+    style G fill:#fcf3cf,color:#000
+    style H fill:#fcf3cf,color:#000
+```
+
+# 5. Consideraciones metodológicas que debemos documentar
+
+Hay algunas situaciones que me gustaría contemplar desde el principio.
+
+### 5.1. Correos recibidos fuera del horario laboral
+
+Tu propuesta actual contempla días laborables, independientemente de la hora.
+
+Por lo tanto, aplicaría inicialmente estas reglas:
+
+| Email received | BusinessEventDay |
+|---|---|
+| Friday 09:00 | Friday |
+| Friday 23:45 | Friday |
+| Saturday 09:00 | Monday |
+| Sunday 23:45 | Monday |
+| Monday 03:00 | Monday |
+
+Por ahora evitaría introducir una hora de corte. Eso correspondería a una futura definición de *Business Hours*.
+
+### 5.2. Correos salientes durante los fines de semana
+
+Aplicaría inicialmente la misma regla de atribución a Incoming y Outgoing para mantener la consistencia matemática de los volúmenes.
+
+Sin embargo, dejaría documentado que un correo enviado el sábado constituye evidencia de actividad real durante el sábado. Su atribución al lunes es una convención de reporting operativo que deberemos validar con el demandante.
+
+### 5.3. Períodos incompletos
+
+Para las estadísticas diarias propongo excluir inicialmente:
+
+- El primer día de monitorización, si comenzó con la jornada ya iniciada y no tenemos cobertura completa.
+- El día en curso, mientras no haya finalizado.
+- Los días con interrupciones de captura conocidas.
+- Las fechas de atribución operativa que todavía no hayan ocurrido o finalizado.
+
+Esto evita que un día parcialmente monitorizado reduzca artificialmente el promedio.
+
+### 5.4. Cambios de mes o año
+
+Un correo recibido el domingo 31 de enero podría atribuirse operativamente al lunes 1 de febrero.
+
+Por lo tanto, los totales mensuales reales y los totales mensuales operativos podrían diferir legítimamente.
+
+Tendremos que tenerlo presente cuando diseñemos los controles de reconciliación.
+
+### 5.5. Reutilización en servicios 24/7
+
+Aquí te propondría una pequeña mejora adicional.
+
+En lugar de obligar a un futuro responsable a modificar manualmente las queries, podríamos agregar un parámetro de configuración.
+
+| Parameter | Value |
+|---|---|
+| OperatingModel | BusinessDays |
+
+Con dos valores posibles:
+
+- `BusinessDays` — Aplicar calendario laboral y trasladar eventos al siguiente día laboral.
+- `CalendarDays` — Considerar todos los días y conservar la fecha original.
+
+De esta manera, podríamos reutilizar la herramienta en un servicio 24/7 cambiando un parámetro de configuración, siempre que el resto de sus reglas operativas sea compatible.
+
+# 6. Primera definición formal de la regla de negocio
+
+Te propongo conservar desde ahora esta definición para la futura documentación.
+
+### BR-001 — Business Day Attribution
+
+**Business rule**
+
+For operational workload reporting, email events recorded on non-business days shall be attributed to the next available business day, according to the configured business calendar.
+
+The original event date and timestamp shall remain unchanged to preserve the accuracy and traceability of the source data.
+
+**Business day definition**
+
+A business day is defined as a weekday from Monday to Friday, excluding applicable public holidays and approved company closure dates.
+
+**Calculation principles**
+
+- Email events recorded on business days retain their original event date for operational reporting.
+- Email events recorded on weekends and holidays are attributed to the next available business day.
+- Consecutive non-business days are treated as a continuous non-working period.
+- Business days with no recorded email activity are included in daily statistical calculations when monitoring coverage is confirmed.
+- Incomplete monitoring periods are excluded from daily statistics according to the reporting eligibility rules.
+- Original timestamps remain available for chronological activity analysis.
+
+**Scope and limitations**
+
+This rule is designed for departments operating under a standard business-day schedule. Departments operating continuously or under alternative working schedules require an appropriate calendar configuration and validation of the applicable reporting rules.
+
+Business day attribution does not modify the original email timestamps or independently determine response time, resolution time or SLA compliance.
+
+---
+
+# 7. Nuevo plan de desarrollo de KC-02
+
+| Task ID | Task | Status |
+|---|---|---|
+| KC-02.01 | Define Business Day Attribution rule | ✅ Proposed |
+| KC-02.02 | Review existing Configuration worksheet | 🔵 Next |
+| KC-02.03 | Create Holiday Table | ⬜ |
+| KC-02.04 | Create Calendar Query | ⬜ |
+| KC-02.05 | Implement Business Day Attribution | ⬜ |
+| KC-02.06 | Create Business Daily Activity Query | ⬜ |
+| KC-02.07 | Validate calendar and attribution logic | ⬜ |
+| KC-02.08 | Calculate Daily Volume Statistics | ⬜ |
+| KC-02.09 | Implement Validation Controls | ⬜ |
+| KC-02.10 | Update technical documentation | ⬜ |
+
+## Comencemos con KC-02.02 — Configuration Review
+
+Recuerdo que habíamos creado una tabla llamada `tbl_Configuration` con los siguientes parámetros:
+
+- Reporting Start Date.
+- Reporting Start Time.
+- Mailbox.
+- Time Zone.
+
+**¿Podrías confirmarme cómo luce actualmente esa tabla?** Me interesa especialmente conocer los nombres exactos de las columnas, la disposición de los parámetros y sus valores actuales (podés anonimizar la dirección de la casilla).
+
+También quisiera confirmar si ya creaste alguna query de Power Query que lea `tbl_Configuration` o si, hasta el momento, solamente la utilizamos mediante fórmulas de Excel en la hoja Data Quality.
+
+A partir de eso empezaremos a construir el calendario laboral aprovechando la configuración que ya tenemos, sin duplicar información ni modificar innecesariamente lo que ya funciona.
+
+
+
+La tabla tiene 4 columnas y 8 filas
+Parameter	value	format check	check result
+monitoring start date	21/12/26	is a date?	true
+monitoring start time	1:53 PM	is an hour?	true
+mailbox		XX@wealins.com
+timezone	Europe/Luxembourg
+business hours start	7:00
+business hours end	19:00
+working days Mon/Fri

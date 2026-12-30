@@ -6,6 +6,7 @@ The Email KPI project currently uses six Power Query queries organized into two 
 Each pipeline consists of three layers: Raw, Processed and Standardized. This architecture separates data ingestion, data preparation and data standardization, improving maintainability, traceability and consistency across the reporting solution.
 
 All downstream queries are created using Power Query references. Consequently, transformations are applied without modifying the preceding queries, and updated source data propagates through the different processing layers during refresh operations.
+
 2. Raw Data Layer
 Queries: Incoming_Raw and Outgoing_Raw
 Objective
@@ -31,6 +32,7 @@ Main characteristics
 During this milestone, the outgoing Power Automate flow and its corresponding SharePoint list were updated to capture the Mailbox attribute. The propagation of this new field to both Outgoing_Raw and Outgoing_Processed was verified.
 
 This attribute is essential to support reporting across multiple shared mailboxes.
+
 3. Processed Data Layer
 Queries: Incoming_Processed and Outgoing_Processed
 Objective
@@ -74,6 +76,7 @@ Main characteristics
 - Temporal attributes are calculated automatically during refresh.
 - Incoming and outgoing data follow equivalent transformation logic.
 - The resulting tables support daily, weekly, monthly and hourly volume analysis.
+
 4. Standardized Data Layer
 Queries: Incoming_Standardized and Outgoing_Standardized
 Objective
@@ -98,6 +101,7 @@ ConversationID	ConversationID	ConversationID
 InternetMessageID	InternetMessageID	InternetMessageID
 Status	—	Excluded
 —	—	Direction
+
 Standardized schema
 Both Standardized queries contain the same 15 columns.
 Column	Data type	Description
@@ -116,6 +120,7 @@ Check_Date	Text	Timestamp validation result
 MessageID	Text	Email message identifier
 ConversationID	Text	Email conversation identifier
 InternetMessageID	Text	Internet message identifier
+
 Standardization rules
 - Equivalent columns are renamed using a common naming convention.
 - A new Direction attribute identifies the origin of each record as Incoming or Outgoing.
@@ -127,6 +132,7 @@ Standardization rules
 The Status attribute is currently excluded from analytical use because the business rules defining open and closed conversations have not yet been established.
 
 The Standardized queries are intended to be used as connection-only queries, since their primary purpose is to support downstream data integration rather than provide independent reporting tables.
+
 5. Query Architecture Summary
 Layer	Responsibility	Main operations
 Raw	Data ingestion	Import and preserve source data
@@ -140,6 +146,7 @@ This layered architecture provides several advantages:
 - Consistent analytical treatment of incoming and outgoing emails.
 - Reduced dependency between the reporting solution and the underlying data capture mechanism.
 - Support for reporting across multiple shared mailboxes.
+
 6. Milestone Outcome
 The initial data preparation and standardization milestone has been completed.
 
@@ -180,6 +187,7 @@ Step	Operation	Purpose
 4	Rename Column	Rename ID to Sharepoint_ID
 5	Close & Load	Load the consolidated dataset into an Excel worksheet
 The query does not perform message correlation, deduplication or business-related filtering at this stage. All source records are retained.
+
 3. Record Identification
 The original SharePoint record identifier is unique within its respective SharePoint list. However, incoming and outgoing records may have identical identifiers because they originate from separate lists.
 
@@ -190,17 +198,19 @@ Direction	Prefix	Example
 Incoming	IN-	IN-15
 Outgoing	OUT-	OUT-15
 The Power Query M logic used to generate this identifier is:
+```
 if [ID] = null then null
 else if [Direction] = "Incoming" then
     "IN-" & Text.From([ID])
 else if [Direction] = "Outgoing" then
     "OUT-" & Text.From([ID])
 else null
-
+```
 
 Following the creation of Event_ID, the original ID column was renamed to Sharepoint_ID.
 
 This approach preserves the original SharePoint identifier while introducing a unique record key within the consolidated dataset.
+
 Identifier scope
 Identifier	Purpose
 Sharepoint_ID	Traceability to the original SharePoint list item
@@ -211,6 +221,7 @@ InternetMessageID	Internet message identification
 The uniqueness of Event_ID relies on the current architecture, in which incoming and outgoing records originate from one SharePoint list each.
 
 If additional source lists are introduced in the future, the identifier generation logic may need to be extended to include the source list identifier.
+
 3.1 Weekday attributes added after integration
 
 After the Append operation, two custom columns were added to Email_Activity using EventDay. Both directions use the same calculation. The Processed and Standardized queries remain unchanged.
@@ -224,7 +235,9 @@ Day.Monday sets Monday to zero. Adding 1 gives Monday = 1 through Sunday = 7, co
 PT-06 — Email Volume by Day of Week uses DayOfWeekNumber as the first row field in ascending order and DayOfWeekName as the second. For example, 23 December 2026 maps to 3 and Wednesday.
 
 4. Final Data Schema
+
 The Email_Activity query now contains 18 columns.
+
 Column	Data Type	Description
 Sharepoint_ID	Whole Number	Original SharePoint record identifier
 Event_ID	Text	Consolidated event record identifier
@@ -245,6 +258,7 @@ MessageID	Text	Message identifier
 ConversationID	Text	Conversation identifier
 InternetMessageID	Text	Internet message identifier
 Unavailable sender or recipient information is represented by null values within Power Query. These values appear as empty cells when the dataset is loaded into Excel.
+
 5. Data Integration Quality Controls
 Three additional data quality controls were defined for inclusion in the existing Data Quality worksheet.
 
@@ -269,6 +283,7 @@ Objective: Identify records involved in duplicate event identifier occurrences.
 Expected result: 0.
 
 This control is independent of the existing duplicate MessageID control. Unique event identifiers do not necessarily guarantee that the same email message has not been captured more than once.
+
 6. Initial Validation Results
 The initial integration was validated using the available records.
 
@@ -279,6 +294,7 @@ Duplicate Event_ID	0	None identified during visual inspection
 Initial column count (before weekday attributes)	16	16 — Passed
 Query loading	Successful	Passed
 Automated data quality controls have been defined to support continuous validation following future dataset refreshes.
+
 6.1 Validation after adding weekday attributes
 
 The two new fields increased the column count from 16 to 18. After a manual refresh, both fields were available in the PivotTable field list and PT-02 through PT-05 remained functional. PT-06 retained weekday order after refresh and its totals matched PT-03.
@@ -292,6 +308,7 @@ Duplicate source record identifiers	Incoming and outgoing records originate from
 These corrections were applied without modifying the original source data.
 
 The column naming issue also demonstrated the importance of exact header consistency when integrating multiple datasets through Power Query.
+
 8. Milestone Outcome
 The initial data integration milestone has been completed.
 
